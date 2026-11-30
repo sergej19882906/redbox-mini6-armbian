@@ -35,14 +35,15 @@
 [URL]https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.0[/URL]
 
 [B]Зеркало MEGA:[/B]
+[B]Папка целиком:[/B] [URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw]https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw[/URL]
 [LIST]
-[*][URL=https://mega.nz/file/VsVmhBpY#_UBP7NspXSd5PBZZUXJ8pA]redbox-mini6-lxqt-20261127.img.xz[/URL] — 903 МБ (LXQt + mpv)
-[URL=https://mega.nz/file/t5MkzbxQ#40MTTsbT_UiYZ8tgpV864Q]redbox-mini6-lxqt-20261127.sha256[/URL] — контрольная сумма
-[URL=https://mega.nz/file/9ssSkICZ#D1bcDOmQxkK7hn1gw-HDZA]redbox-mini6-minimal-20261125.img.xz[/URL] — 412 МБ (minimal/server)
-[URL=https://mega.nz/file/d18iGR4Z#2xCZMFOnA3kecp9MpHOGRQ]redbox-mini6-minimal.sha256[/URL] — контрольная сумма
-[URL=https://mega.nz/file/VpdB1B7K#XLmNfPUE74Mi2BGWvPpw0g]libreelec-redbox-mini6-20261124.img.xz[/URL] — 168 МБ (LibreELEC)
-[URL=https://mega.nz/file/1tsW2YQZ#IutbhDnHRoZz2e-P7sdc9w]libreelec-redbox-mini6.sha256[/URL] — контрольная сумма
-[URL=https://mega.nz/file/h48QQTwR#dbnr2Z9OtqUDY_QTwrhqJQ]mpv-v4l2req.tar.gz[/URL] — 17 МБ (mpv + FFmpeg с v4l2-request)
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/ppU3ybjZ]redbox-mini6-lxqt-20261127.img.xz[/URL] — 903 МБ (LXQt + mpv)
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/40NXQJwT]redbox-mini6-lxqt-20261127.sha256[/URL] — контрольная сумма
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/9h1VWJZb]redbox-mini6-minimal-20261125.img.xz[/URL] — 412 МБ (minimal/server)
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/Vx0zzZ4Y]redbox-mini6-minimal.sha256[/URL] — контрольная сумма
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/s0kEgbLJ]libreelec-redbox-mini6-20261124.img.xz[/URL] — 168 МБ (LibreELEC)
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/t18yyR7S]libreelec-redbox-mini6.sha256[/URL] — контрольная сумма
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/09sQ2bSL]mpv-v4l2req.tar.gz[/URL] — 17 МБ (mpv + FFmpeg с v4l2-request)
 [/LIST]
 
 [SIZE=4][B]Как записать[/B][/SIZE]

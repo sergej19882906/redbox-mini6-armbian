@@ -46,6 +46,18 @@
 [*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/09sQ2bSL]mpv-v4l2req.tar.gz[/URL] — 17 МБ (mpv + FFmpeg с v4l2-request)
 [/LIST]
 
+[B]Зеркало Яндекс.Диск:[/B]
+[B]Папка целиком:[/B] [URL=https://yadi.sk/d/QIc2IikOeLIFSQ]https://yadi.sk/d/QIc2IikOeLIFSQ[/URL]
+[LIST]
+[*][URL=https://yadi.sk/d/VNpNlx1c4ivsZQ]redbox-mini6-lxqt-20261127.img.xz[/URL] — 903 МБ (LXQt + mpv)
+[*][URL=https://yadi.sk/d/Rxv9jtduFKGCaQ]redbox-mini6-minimal-20261125.img.xz[/URL] — 412 МБ (minimal/server)
+[*][URL=https://yadi.sk/d/V0Ltlsw4RWYSYQ]libreelec-redbox-mini6-20261124.img.xz[/URL] — 168 МБ (LibreELEC)
+[*][URL=https://yadi.sk/d/ILkuEI5O5dfthA]mpv-v4l2req.tar.gz[/URL] — 17 МБ (mpv + FFmpeg с v4l2-request)
+[*][URL=https://yadi.sk/i/YxsjEzEQcVFFUA]redbox-mini6-lxqt-20261127.sha256[/URL] — контрольная сумма
+[*][URL=https://yadi.sk/i/Y18fkpphXUwYAA]redbox-mini6-minimal.sha256[/URL] — контрольная сумма
+[*][URL=https://yadi.sk/i/hIAAKaxnUZHUYg]libreelec-redbox-mini6.sha256[/URL] — контрольная сумма
+[/LIST]
+
 [SIZE=4][B]Как записать[/B][/SIZE]
 [LIST=1]
 [*]Скачать .img.xz и проверить контрольную сумму ([B]sha256sum -c *.sha256[/B])

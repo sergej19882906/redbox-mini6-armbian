@@ -1,0 +1,2 @@
+obj-m := btusb_all.o
+btusb_all-y := btusb_core.o btintel.o btbcm.o btrtl.o

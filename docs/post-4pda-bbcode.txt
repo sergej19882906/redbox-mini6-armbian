@@ -1,22 +1,42 @@
 [SIZE=5][B]Готовые образы для TV-приставки Redbox Mini 6 (v1)[/B][/SIZE]
-[SIZE=3]Armbian 26.8 (minimal / LXQt) + LibreELEC — Allwinner H6, 1 ГБ RAM[/SIZE]
+[SIZE=3]Armbian 26.8 (minimal / LXQt) + LibreELEC + [B]Android TV[/B] — Allwinner H6, 1 ГБ RAM[/SIZE]
 
 [SIZE=4][B]Что это[/B][/SIZE]
 Полноценные альтернативные прошивки для операторской приставки [B]Redbox Mini 6 v1[/B] (A1/Velcom, клон Tanix TX6).
-Пишутся на SD-карту (от 4 ГБ), родная Android-прошивка в eMMC не затрагивается.
+[LIST]
+[*][B]Armbian / LibreELEC[/B] — пишутся на SD-карту (от 4 ГБ), родная Android-прошивка в eMMC не затрагивается
+[*][B]Android TV[/B] — полная замена прошивки в eMMC через USB (настоящий Android TV с Leanback Launcher и GMS)
+[/LIST]
 
-[B]Состав релиза v1.0:[/B]
+[SIZE=4][B]Состав[/B][/SIZE]
+[B]Linux (SD-карта):[/B]
 [LIST]
 [*][B]redbox-mini6-minimal-20261125.img.xz[/B] (432 МБ) — Armbian 26.8, минимальный сервер
 [*][B]redbox-mini6-lxqt-20261127.img.xz[/B] (946 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B]
 [*][B]libreelec-redbox-mini6-20261124.img.xz[/B] (176 МБ) — LibreELEC 12.95 (Kodi)
 [*][B]mpv-v4l2req.tar.gz[/B] (18 МБ) — mpv с аппаратным декодированием отдельным архивом
 [/LIST]
+[B]Android TV 1.1 (eMMC), 03.12.2026:[/B]
+[LIST]
+[*][B]redbox-atv-1.1-20261203.img[/B] (999 МБ) — Android TV 9 + root + USB Bluetooth
+[/LIST]
 
-[SIZE=4][B]Что внутри[/B][/SIZE]
+[SIZE=4][B]Что внутри Android TV 1.1[/B][/SIZE]
+[LIST]
+[*]База: [B]Pendoo X6 Pro Android TV 2.1.19[/B] (Android 9) — настоящий Android TV: Leanback Launcher, рекомендованные, ATV-сервисы Google
+[*][B]Root через Magisk[/B] (патченный boot)
+[*][B]USB Bluetooth из коробки[/B]: модуль ядра btusb + libbt-vendor — воткните любой донгл (CSR/Realtek/Broadcom), в настройках появится «Пульты и аксессуары»: геймпады, наушники, клавиатуры
+[*]Свой DTB: [B]1 ГБ RAM[/B] и [B]Ethernet AC200[/B] (сверено с 4 нативными прошивками; у родной сборки Pendoo другие память/сеть)
+[*][B]25 раскладок ИК-пультов[/B] (Redbox, TX6, T95, X96, H6, Pendoo и др.) — работает почти любой пульт
+[*][B]Projectivy Launcher 4.74[/B] предустановлен (Leanback Launcher не тронут)
+[*][B]147 свежих CA-сертификатов[/B] (2026) — Google Play и HTTPS работают
+[*]Вычищен мусорный софт (debloat)
+[/LIST]
+
+[SIZE=4][B]Что внутри Linux-образов[/B][/SIZE]
 [LIST]
 [*]Ядро [B]6.18.40[/B] (mainline + патчи Armbian для sun50i-h6)
-[*]Собственный DTB [B]sun50i-h6-redbox-mini6.dtb[/B]: 1 ГБ RAM + [B]Ethernet AC200[/B] (конфигурация сверена с 4 нативными BSP-прошивками: i2c3 @ 0x10, pwm1 24 МГц)
+[*]Собственный DTB [B]sun50i-h6-redbox-mini6.dtb[/B]: 1 ГБ RAM + [B]Ethernet AC200[/B] (i2c3 @ 0x10, pwm1 24 МГц)
 [*]Wi-Fi XR819 — из ядра (xradio)
 [*]GPU Mali-T720 — [B]panfrost[/B] (рабочий стол ускоряется)
 [*]Видеодекодер [B]cedrus[/B] (V4L2) + [B]mpv с hwdec=v4l2request, vo=gpu-next[/B] (FFmpeg 9.0.2 с патчами v4l2-request, libplacebo 7.387) — уже в образах
@@ -34,9 +54,11 @@
 [B]GitHub Releases (основной источник, навсегда):[/B]
 [URL]https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.0[/URL]
 
-[B]Зеркало MEGA:[/B]
-[B]Папка целиком:[/B] [URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw]https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw[/URL]
+[B]Зеркало MEGA — папка целиком:[/B] [URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw]https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw[/URL]
 [LIST]
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/xwVVjDpL]redbox-atv-1.1-20261203.img[/URL] — 999 МБ (Android TV + root + USB BT)
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/opFmmRRL]redbox-atv-1.1-20261203.img.sha256.txt[/URL] — контрольная сумма ATV
+[*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/IglXmKqS]ProjectivyLauncher-4.74.apk[/URL] — лаунчер отдельным файлом
 [*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/ppU3ybjZ]redbox-mini6-lxqt-20261127.img.xz[/URL] — 903 МБ (LXQt + mpv)
 [*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/40NXQJwT]redbox-mini6-lxqt-20261127.sha256[/URL] — контрольная сумма
 [*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/9h1VWJZb]redbox-mini6-minimal-20261125.img.xz[/URL] — 412 МБ (minimal/server)
@@ -46,9 +68,12 @@
 [*][URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw/file/09sQ2bSL]mpv-v4l2req.tar.gz[/URL] — 17 МБ (mpv + FFmpeg с v4l2-request)
 [/LIST]
 
-[B]Зеркало Яндекс.Диск:[/B]
-[B]Папка целиком:[/B] [URL=https://yadi.sk/d/QIc2IikOeLIFSQ]https://yadi.sk/d/QIc2IikOeLIFSQ[/URL]
+[B]Зеркало Яндекс.Диск — папка целиком:[/B] [URL=https://yadi.sk/d/QIc2IikOeLIFSQ]https://yadi.sk/d/QIc2IikOeLIFSQ[/URL]
 [LIST]
+[*][URL=https://yadi.sk/d/TmGTkbgfqAcWNQ]redbox-atv-1.1-20261203.img[/URL] — 999 МБ (Android TV + root + USB BT)
+[*][URL=https://yadi.sk/i/datxKGej3U3orQ]redbox-atv-1.1-20261203.img.sha256.txt[/URL] — контрольная сумма ATV
+[*][URL=https://yadi.sk/d/SwwIx8L70jiqBA]ATV_PendooX6_2.1.19-original.img[/URL] — [B]оригинал Pendoo без правок[/B] (откат)
+[*][URL=https://yadi.sk/d/jomYlVAco7cEeQ]ProjectivyLauncher-4.74.apk[/URL] — лаунчер отдельным файлом
 [*][URL=https://yadi.sk/d/VNpNlx1c4ivsZQ]redbox-mini6-lxqt-20261127.img.xz[/URL] — 903 МБ (LXQt + mpv)
 [*][URL=https://yadi.sk/d/Rxv9jtduFKGCaQ]redbox-mini6-minimal-20261125.img.xz[/URL] — 412 МБ (minimal/server)
 [*][URL=https://yadi.sk/d/V0Ltlsw4RWYSYQ]libreelec-redbox-mini6-20261124.img.xz[/URL] — 168 МБ (LibreELEC)
@@ -59,6 +84,7 @@
 [/LIST]
 
 [SIZE=4][B]Как записать[/B][/SIZE]
+[B]Armbian / LibreELEC (SD-карта):[/B]
 [LIST=1]
 [*]Скачать .img.xz и проверить контрольную сумму ([B]sha256sum -c *.sha256[/B])
 [*]Распаковать: [B]xz -d redbox-mini6-*.img.xz[/B]
@@ -67,13 +93,23 @@
 [/LIST]
 Armbian рекомендует: [B]armbian-config[/B] → System → Swap → zram (обязательно на 1 ГБ RAM).
 
+[B]Android TV 1.1 (eMMC, через USB):[/B]
+[LIST=1]
+[*]Скачать .img и проверить sha256 ([B]a3c5ead80cb6b60389d53af16089ac388a3541bf5705e0344117c8463193b593[/B])
+[*]Понадобится ПК с Windows и прошивочная утилита [B]Phoenix USB Pro[/B] (или LiveSuit) + драйверы Allwinner USB
+[*]Выключить приставку, запустить Phoenix USB Pro → выбрать .img → [B]зажать Recovery/Reset[/B] (утопленная кнопка в AV-разъёме/отверстии) и подключить USB-кабель к ПК
+[*]Ждать окончания прошивки (~2–3 мин), отпустить кнопку, перезагрузиться
+[/LIST]
+[COLOR=red][B]Внимание:[/B] прошивка полностью заменяет Android в eMMC, данные будут стёрты. Откат — прошивкой оригинала Pendoo 2.1.19 тем же способом (ссылка выше).[/COLOR]
+
 [SIZE=4][B]Важно[/B][/SIZE]
 [LIST]
-[*]Запись на SD [B]не трогает[/B] Android в eMMC — откат возможен всегда
+[*]Запись Linux на SD [B]не трогает[/B] Android в eMMC — откат возможен всегда
 [*]Не прошивать OTA/прошивки от других приставок H6 (bootsplash другой, IR может отличаться)
 [*]mpv-аппаратное декодирование: [I]mpv --hwdec=v4l2request file.mkv[/I] или конфиг уже в образе (/etc/mpv/mpv.conf)
 [*]Для старой сборки lxqt-20261124 mpv ставится из mpv-v4l2req.tar.gz: [B]tar xzf mpv-v4l2req.tar.gz -C /[/B]
+[*]Android TV: после прошивки первый старт занимает 5–10 минут (оптимизация приложений) — это нормально
 [/LIST]
 
 [SIZE=4][B]Исходники[/B][/SIZE]
-DTS, скрипты сборки и вся CI-автоматика: [URL]https://github.com/sergej19882906/redbox-mini6-armbian[/URL]
+DTS, скрипты сборки, btusb.ko, libbt-vendor.so и вся CI-автоматика: [URL]https://github.com/sergej19882906/redbox-mini6-armbian[/URL]

@@ -58,3 +58,36 @@ system.fex (918 078 564 Б против 905 602 384 у оригинала) в с
   значения заполнения — багфикс 2026-12-03) → raw: побайтовое совпадение.
 - 35 из 37 файлов образа побайтно идентичны оригиналу; sunxi/system — заменены.
 - Vsystem checksum совпадает с пересчитанной; image_size == размеру файла.
+
+## Root через Magisk (legacy SAR, boot без ramdisk)
+
+`make_magisk_boot.py` — репликация `assets/boot_patch.sh` из Magisk v31.1 для
+случая «boot без ramdisk + system-as-root (Android 9)»:
+
+1. Kernel hexpatch (LEGACYSAR): `skip_initramfs\0` → `want_initramfs\0`
+   (единственное вхождение в BSP-ядре 4.9.118, проверено).
+2. Ramdisk создаётся с нуля (cpio newc, gzip — в ядре только CONFIG_RD_GZIP=y,
+   RD_LZ4 нет): `/init` = magiskinit (статический ARM ELF из APK
+   `lib/armeabi-v7a/libmagiskinit.so`), `overlay.d/sbin/magisk.xz`,
+   `overlay.d/sbin/init-ld.xz`, `.backup/.magisk` = config.
+3. config: `KEEPVERITY=false, KEEPFORCEENCRYPT=false, RECOVERYMODE=false,
+   VENDORBOOT=false, PREINITDEVICE=UDISK` (/data = by-name/UDISK, из
+   `vendor/etc/fstab.sun50iw6p1`; DT-fstab покрывает только vendor).
+4. Новый boot-заголовок: ramdisk_size = len(gz cpio), ramdisk_addr сохранён
+   (0x42000000), id[0..4] = sha1(kernel). dt_size=1 в оригинале — артефакт
+   пекера, DTB-блоба в boot нет (проверено: ядро+паддинг = весь файл).
+
+`assemble_atv2.py` — генерализованная сборка образа с заменой нескольких
+файлов (boot/sunxi/system) и ростом слотов; supersedes `assemble_atv.py`.
+Схема: offset_i = orig_offset_i + накопленный сдвиг, прирост сдвига считается
+от НЕсдвинутого оригинального offset (иначе двойной учёт), гэпы оригинала
+сохраняются, Vboot/Vsystem пересчитываются, хвост 0xCD до 512.
+
+## Проверено на финальном образе (redbox-atv-1.0-20261203.img)
+
+- boot.fex из образа == boot_magisk.fex; заголовок ANDROID! валиден,
+  want_initramfs присутствует, skip_initramfs отсутствует, gzip-ramdisk
+  распаковывается в валидный cpio (init=ELF, config на месте).
+- sunxi.fex / system.fex совпадают с исходниками; остальные 33 файла
+  побайтно идентичны оригиналу (кроме Vboot/Vsystem — новые суммы).
+- image_size == размер файла; перекрытий нет.

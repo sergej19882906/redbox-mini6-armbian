@@ -52,7 +52,8 @@
 
 [SIZE=4][B]Скачать[/B][/SIZE]
 [B]GitHub Releases (основной источник, навсегда):[/B]
-[URL]https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.0[/URL]
+Android TV 1.1: [URL]https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.1[/URL]
+Linux-образы: [URL]https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.0[/URL]
 
 [B]Зеркало MEGA — папка целиком:[/B] [URL=https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw]https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw[/URL]
 [LIST]

@@ -45,12 +45,18 @@ Intel/Broadcom/Realtek-свистки получают firmware-loading пути
 
 ## Установка в образ
 
-- `/system/lib/modules/btusb.ko`
-- init-скрипт `/system/etc/init/btusb.rc` (Android 9 импортирует каталог):
+✅ **Встроено** (обновление `redbox-atv-1.0-20261203.img`, 2026-12-03,
+sha256 `676cac7861a9b30ad0a73dd0c74c5b111d22ce5ea72f039d1ffde13de95b5a2d`):
+- `/system/lib/modules/btusb.ko` (записан через debugfs, sha проверен после
+  записи и после sparse-раундтриса)
+- `/system/etc/init/btusb.rc` — init каталога `/system/etc/init` парсится
+  автоматически (Android 8+ `ParseConfig`):
   ```
   on property:sys.boot_completed=1
       insmod /system/lib/modules/btusb.ko
   ```
+- режимы файлов: полные 0100644 (sif голым 0644 портит биты типа файла —
+  e2fsck ловит; ставить через `sif ... mode 33188`)
 
 ## Ограничение HAL (важно)
 

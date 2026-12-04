@@ -91,3 +91,33 @@ system.fex (918 078 564 Б против 905 602 384 у оригинала) в с
 - sunxi.fex / system.fex совпадают с исходниками; остальные 33 файла
   побайтно идентичны оригиналу (кроме Vboot/Vsystem — новые суммы).
 - image_size == размер файла; перекрытий нет.
+
+## Сборка ATV 1.2 на базе LC-X6PRO (assemble_lc.py / verify12.py)
+
+База: LC-X6PRO-4Gddr-20190819.img (реальный рабочий образ для Redbox Mini 6,
+в отличие от Pendoo ATV 2.1.19, который на боксе падает до ядра).
+
+Геометрия IMAGEWTY у LC отличается от Pendoo:
+- ровно 37 записей (таблица 1024+37×1024, имя @36);
+- поля записи — **u64**: @292 = stored (align16 от orig), @300 = original, @308 = offset;
+- данные с 38912, гэпы/хвост 0xCD, V*.fex = 16 Б (u32 LE суммы + 12 нулей);
+- image_size @24 = размер файла.
+
+Схема правок (REPL): boot.fex → boot_magisk_lc.fex (Magisk v31.1, pagesize
+2048, ramdisk_addr 0x42000000; hexpatch skip_initramfs→want_initramfs —
+вхождение в BSP-ядре 4.9.118 LC на 0xd97b9e, единственное), system.fex →
+system_new_lc.fex, vendor.fex → vendor_new_lc.fex. Незаменённые 34 записи
+копируются побайтово, Vboot/Vsystem/Vvendor пересчитываются.
+
+Правки system (debugfs): btusb.ko + btusb.rc, 147 свежих CA (139 старых
+удалены), 30 IR-keylayout, Projectivy 4.74 в /system/app, Magisk APK,
+build.prop (Redbox Mini 6 / redbox-atv-1.2), деблот OTAUpgrade_P +
+DragonAgingTV. Vendor: 5×libbt-*.so = наш USB libbt-vendor.so +
+bt_vendor.conf (HCIDevice=0, Type=hci).
+
+Проверка verify12.py на финале redbox-atv-1.2-20261204.img
+(1 672 360 448 Б, sha256 a9d6ae3f9201a1050b8eb7b7f2040d0de9c0fd6079012c4e524f07ec0fe33a04):
+image_size == filesize, все 8 V-сумм OK, bootimg pagesize 2048, ramdisk
+235496 B (gzip cpio с magiskinit), ядро отличается от оригинала ровно
+4 байтами патча, system/vendor — валидные sparse, sunxi.fex идентичен
+оригиналу.

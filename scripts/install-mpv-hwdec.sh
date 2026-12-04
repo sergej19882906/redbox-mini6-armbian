@@ -39,7 +39,7 @@ mount_root() {
     fi
     echo "no loop partitions device nodes, falling back to offset mount" >&2
     sfdisk -d "$IMG" >&2 || true
-    START=$(sfdisk -d "$IMG" 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="start=") {print $(i+1); exit}}')
+    START=$(sfdisk -d "$IMG" 2>/dev/null | grep -m1 'start=' | grep -o 'start= *[0-9]*' | tr -dc '0-9')
     [ -n "$START" ] || { echo "cannot determine rootfs offset" >&2; return 1; }
     mount -o offset=$((START * 512)) "$IMG" "$ROOT"
     echo "rootfs mounted via offset $START"

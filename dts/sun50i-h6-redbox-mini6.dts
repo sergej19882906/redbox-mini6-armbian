@@ -13,6 +13,13 @@
 //     (0401-arm64-dts-sun50i-h6-add-ac200-ephy.patch,
 //      arm64-dts-sun50i-h6-tanix-enable-ethernet.patch) so the port comes
 //     up on Armbian kernels that carry the AC200 driver
+//   * phy-address is provided BOTH ways: Armbian 6.18 ac200-ephy-ctl reads
+//     "phy-address", LibreELEC 12.95 patch reads "x-powers,phy-address"
+//   * USB VBUS is gated by PL5 (BSP: usb_drv_vbus_gpio = PL05, both ports
+//     on the same rail) -> always-on fixed regulator drives it high
+//   * LEDs: normal LED = PL4 (active high), standby LED = PL7 (BSP DTS:
+//     sunxi-init-gpio gpio_pin_1 = PL04, gpio_pin_2 = PL07)
+//   * Case power button = PL6, active low (BSP: gpio_power_key, key_io PL06)
 // Build:
 //   cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
 //       -I <kernel>/arch/arm64/boot/dts/allwinner \
@@ -23,6 +30,7 @@
 /dts-v1/;
 
 #include "sun50i-h6-tanix.dtsi"
+#include <dt-bindings/leds/common.h>
 
 / {
 	model = "Redbox Mini 6 (v1)";
@@ -49,6 +57,50 @@
 		pinctrl-0 = <&pwm1_pin>;
 		pwms = <&pwm 1 42 0>;
 		status = "disabled";
+	};
+
+	/* 5V VBUS rail for both USB ports, gated by PL5 (BSP usb_drv_vbus_gpio).
+	 * Always-on so the GPIO is driven high before any consumer probes. */
+	reg_usb_vbus: regulator-usb-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&r_pio 0 5 GPIO_ACTIVE_HIGH>; /* PL5 */
+		enable-active-high;
+		regulator-always-on;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		/* normal (power) LED: BSP gpio_pin_1 = PL04, lights high */
+		led-0 {
+			color = <LED_COLOR_ID_WHITE>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&r_pio 0 4 GPIO_ACTIVE_HIGH>; /* PL4 */
+			default-state = "on";
+		};
+
+		/* standby LED: BSP gpio_pin_2 = PL07, driven in standby */
+		led-1 {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_STANDBY;
+			gpios = <&r_pio 0 7 GPIO_ACTIVE_HIGH>; /* PL7 */
+			default-state = "off";
+		};
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		/* case power button: BSP gpio_power_key, PL06, active low */
+		key-power {
+			label = "Redbox Mini 6 power";
+			linux,code = <116>; /* KEY_POWER */
+			gpios = <&r_pio 0 6 GPIO_ACTIVE_LOW>; /* PL6 */
+			wakeup-source;
+		};
 	};
 
 	soc {
@@ -127,7 +179,10 @@
 
 &ac200_ephy_ctl {
 	x-powers,led-polarity = <GPIO_ACTIVE_HIGH>;
+	/* Armbian 6.18 driver reads "phy-address", LibreELEC patch reads
+	 * "x-powers,phy-address" - provide both */
 	phy-address = <1>;
+	x-powers,phy-address = <1>;
 	status = "okay";
 };
 
@@ -156,6 +211,13 @@
 
 &pwm {
 	status = "okay";
+};
+
+/* VBUS rail feeds both USB ports via PL5 (BSP gates usbc0 and usbc1
+ * with the same gpio); channel 0 = OTG/musb, channel 3 = host A port */
+&usb2phy {
+	usb0_vbus-supply = <&reg_usb_vbus>;
+	usb3_vbus-supply = <&reg_usb_vbus>;
 };
 
 &r_ir {

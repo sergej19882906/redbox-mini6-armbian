@@ -62,3 +62,5 @@ jobs:
           done
           [ "$ok" = "1" ] || { echo "upload failed"; exit 1; }
           gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+# ci: redeliver from cache (2026-12-05)

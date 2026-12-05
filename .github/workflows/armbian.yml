@@ -177,10 +177,10 @@ jobs:
           f=$(ls /tmp/redbox-mini6-${VARIANT}-*.img.xz 2>/dev/null | head -1)
           [ -n "$f" ] || { echo "no image to attach"; exit 0; }
           ok=0
-          for i in 1 2 3; do
+          for i in $(seq 1 10); do
             timeout 900 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber \
               "$f" "/tmp/redbox-mini6-${VARIANT}.sha256" && { ok=1; break; }
-            echo "retry $i $(date -u +%T)"; sleep 20
+            echo "retry $i $(date -u +%T)"; sleep 60
           done
           [ "$ok" = "1" ] || { echo "::warning::direct attach failed - deliver job will retry from artifact"; }
 

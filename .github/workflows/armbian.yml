@@ -427,3 +427,5 @@ jobs:
           done
           [ "$ok" = "1" ] || { echo "upload failed after retries"; exit 1; }
           gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+# ci: rerun minimal delivery (2026-12-05)

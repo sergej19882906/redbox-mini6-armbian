@@ -26,7 +26,7 @@ jobs:
             local path out href
             key=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "${YD_FOLDER_KEY}")
             path=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$1")
-            out="$1"
+            out=$(basename "$1")
             for i in $(seq 1 10); do
               href=$(curl -s "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=${key}&path=${path}" | python3 -c "import sys,json;print(json.load(sys.stdin).get('href',''))")
               if [ -n "$href" ]; then

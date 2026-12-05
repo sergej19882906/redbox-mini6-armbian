@@ -168,6 +168,20 @@ jobs:
           done
           ls -lh /tmp/redbox-mini6-${VARIANT}*
 
+      - name: Attach directly to v1.2 (primary path, early)
+        id: attach
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          f=$(ls /tmp/redbox-mini6-${VARIANT}-*.img.xz 2>/dev/null | head -1)
+          [ -n "$f" ] || { echo "no image to attach"; exit 0; }
+          ok=0
+          for i in 1 2 3; do
+            timeout 900 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber \
+              "$f" "/tmp/redbox-mini6-${VARIANT}.sha256" && { ok=1; break; }
+            echo "retry $i $(date -u +%T)"; sleep 20
+          done
+          [ "$ok" = "1" ] || { echo "::warning::direct attach failed - deliver job will retry from artifact"; }
+
       - name: Save image to cache (attempt 1)
         id: imgsave
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'

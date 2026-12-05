@@ -14,56 +14,50 @@ jobs:
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
-      ATV_KEY: 'https://yadi.sk/d/TmGTkbgfqAcWNQ'
-      SHA_KEY: 'https://yadi.sk/i/datxKGej3U3orQ'
-      APK_KEY: 'https://yadi.sk/d/jomYlVAco7cEeQ'
+      YD_FOLDER_KEY: 'QIc2IikOeLIFSQ'
+      ATV_NAME: 'redbox-atv-1.2-20261204.img'
+      ATV_SHA256: 'a9d6ae3f9201a1050b8eb7b7f2040d0de9c0fd6079012c4e524f07ec0fe33a04'
     steps:
       - name: Checkout (for notes file)
         uses: actions/checkout@v4
-      - name: Download assets from Yandex.Disk
+      - name: Download assets from Yandex.Disk (public folder)
         run: |
           ydl() {
-            local pk out
-            pk=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$1")
+            local path out href
+            path=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$1")
+            out="$1"
             for i in $(seq 1 10); do
-              href=$(curl -s "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=$pk" | python3 -c "import sys,json;print(json.load(sys.stdin).get('href',''))")
+              href=$(curl -s "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=${YD_FOLDER_KEY}&path=${path}" | python3 -c "import sys,json;print(json.load(sys.stdin).get('href',''))")
               if [ -n "$href" ]; then
-                curl -L --retry 5 --retry-delay 10 -o "$2" "$href" && return 0
+                curl -L --retry 5 --retry-delay 10 -o "$out" "$href" && return 0
               fi
               sleep 10
             done
             return 1
           }
-          ydl "$ATV_KEY" redbox-atv-1.1-20261203.img
-          ydl "$SHA_KEY" redbox-atv-1.1-20261203.img.sha256.txt
-          ydl "$APK_KEY" ProjectivyLauncher-4.74.apk
+          ydl "/${ATV_NAME}"
+          ydl "/${ATV_NAME}.sha256.txt"
           ls -la
       - name: Verify sha256
         run: |
-          echo "a3c5ead80cb6b60389d53af16089ac388a3541bf5705e0344117c8463193b593  redbox-atv-1.1-20261203.img" | sha256sum -c -
-      - name: Cleanup stray probe release
-        continue-on-error: true
+          echo "${ATV_SHA256}  ${ATV_NAME}" | sha256sum -c -
+      - name: Ensure release v1.2 exists
         run: |
-          gh release delete probe-test-123 -y -R "$GITHUB_REPOSITORY" || true
-          git push origin :refs/tags/probe-test-123 || true
-      - name: Ensure release v1.1 exists
-        run: |
-          if ! gh release view v1.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create v1.1 -R "$GITHUB_REPOSITORY" --title "Android TV 1.1 (redbox-atv)" --notes "Android TV 1.1 for Redbox Mini 6 v1"
+          if ! gh release view v1.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v1.2 -R "$GITHUB_REPOSITORY" --title "v1.2 — Armbian/LibreELEC/Android TV (DTB v1.2)" --notes "Redbox Mini 6 v1.2"
           fi
       - name: Set release notes
         continue-on-error: true
         run: |
-          gh release edit v1.1 -R "$GITHUB_REPOSITORY" --title "Android TV 1.1 (redbox-atv)" --notes-file docs/release-v1.1-notes.md || true
+          gh release edit v1.2 -R "$GITHUB_REPOSITORY" --title "v1.2 — Armbian/LibreELEC/Android TV (DTB v1.2)" --notes-file docs/release-v1.2-notes.md || true
       - name: Upload assets (retries)
         run: |
           ok=0
           for i in $(seq 1 20); do
-            if gh release upload v1.1 -R "$GITHUB_REPOSITORY" --clobber \
-                 redbox-atv-1.1-20261203.img \
-                 redbox-atv-1.1-20261203.img.sha256.txt \
-                 ProjectivyLauncher-4.74.apk; then ok=1; break; fi
+            if gh release upload v1.2 -R "$GITHUB_REPOSITORY" --clobber \
+                 "${ATV_NAME}" \
+                 "${ATV_NAME}.sha256.txt"; then ok=1; break; fi
             echo "attempt $i failed, retrying in 30s"; sleep 30
           done
           [ "$ok" = "1" ] || { echo "UPLOAD FAILED after retries"; exit 1; }
-          gh release view v1.1 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+          gh release view v1.2 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'

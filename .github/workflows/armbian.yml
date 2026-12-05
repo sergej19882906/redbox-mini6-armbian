@@ -171,6 +171,8 @@ jobs:
       - name: Attach directly to v1.2 (primary path, early)
         id: attach
         if: steps.gate.outputs.skip != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           f=$(ls /tmp/redbox-mini6-${VARIANT}-*.img.xz 2>/dev/null | head -1)
           [ -n "$f" ] || { echo "no image to attach"; exit 0; }

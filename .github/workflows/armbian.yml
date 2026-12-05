@@ -201,36 +201,6 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-      - name: Courier (push image chunks via git, bypass uploads.github.com)
-        if: steps.gate.outputs.skip == 'no'
-        continue-on-error: true
-        run: |
-          set -e
-          f=$(ls /tmp/${COURIER_PREFIX}-*.img.xz 2>/dev/null | head -1)
-          if [ -z "$f" ]; then echo "courier: no image found"; exit 0; fi
-          base=$(basename "$f")
-          d=courier/${VARIANT:-img}
-          rm -rf "$d"; mkdir -p "$d"
-          split -b 90m -d "$f" "$d/${base}.part-"
-          [ -f "/tmp/${COURIER_PREFIX}.sha256" ] && cp "/tmp/${COURIER_PREFIX}.sha256" "$d/"
-          {
-            echo "# Reassemble $base"
-            echo "cat $(basename "$base")*.part-*' > $base  # (in this folder: cat *.part-* > $base)"
-            echo "sha256sum -c *.sha256"
-            echo "# then attach manually to release v1.0 (web UI) or: gh release upload v1.0 --clobber $base"
-          } > "$d/README.txt"
-          git checkout -B courier/dist
-          git add -f "$d"
-          git -c user.name=ci -c user.email=ci@localhost commit -qm "courier: $base (90MB parts)"
-          ok=0
-          for i in $(seq 1 15); do
-            timeout 300 git push -qf origin courier/dist && { ok=1; break; }
-            echo "courier retry $i $(date -u +%T)" | tee -a /tmp/courier.log
-            git checkout -B courier/dist  # chunks may have been lost if retries landed halfway
-            sleep 60
-          done
-          if [ "$ok" = 1 ]; then echo "courier: pushed $base as $(ls "$d" | wc -l) parts to courier/dist"; else echo "courier: FAILED after 15 retries"; fi
-
       - name: Attach to v1.0 release
         if: steps.gate.outputs.skip == 'no'
         env:
@@ -432,36 +402,6 @@ jobs:
             /tmp/libreelec-redbox-mini6.sha256
           compression-level: 0
           if-no-files-found: error
-
-      - name: Courier (push image chunks via git, bypass uploads.github.com)
-        if: steps.gate.outputs.skip == 'no'
-        continue-on-error: true
-        run: |
-          set -e
-          f=$(ls /tmp/${COURIER_PREFIX}-*.img.xz 2>/dev/null | head -1)
-          if [ -z "$f" ]; then echo "courier: no image found"; exit 0; fi
-          base=$(basename "$f")
-          d=courier/${VARIANT:-img}
-          rm -rf "$d"; mkdir -p "$d"
-          split -b 90m -d "$f" "$d/${base}.part-"
-          [ -f "/tmp/${COURIER_PREFIX}.sha256" ] && cp "/tmp/${COURIER_PREFIX}.sha256" "$d/"
-          {
-            echo "# Reassemble $base"
-            echo "cat $(basename "$base")*.part-*' > $base  # (in this folder: cat *.part-* > $base)"
-            echo "sha256sum -c *.sha256"
-            echo "# then attach manually to release v1.0 (web UI) or: gh release upload v1.0 --clobber $base"
-          } > "$d/README.txt"
-          git checkout -B courier/dist
-          git add -f "$d"
-          git -c user.name=ci -c user.email=ci@localhost commit -qm "courier: $base (90MB parts)"
-          ok=0
-          for i in $(seq 1 15); do
-            timeout 300 git push -qf origin courier/dist && { ok=1; break; }
-            echo "courier retry $i $(date -u +%T)" | tee -a /tmp/courier.log
-            git checkout -B courier/dist  # chunks may have been lost if retries landed halfway
-            sleep 60
-          done
-          if [ "$ok" = 1 ]; then echo "courier: pushed $base as $(ls "$d" | wc -l) parts to courier/dist"; else echo "courier: FAILED after 15 retries"; fi
 
       - name: Attach to v1.0 release
         if: steps.gate.outputs.skip == 'no'

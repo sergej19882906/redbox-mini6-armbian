@@ -201,46 +201,6 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-      - name: Attach to v1.0 release
-        if: steps.gate.outputs.skip == 'no'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          rm -f /tmp/attach.log
-          for i in $(seq 1 20); do
-            timeout 120 gh release view v1.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
-            timeout 300 gh release create v1.2 --repo "$GITHUB_REPOSITORY" \
-              --title "Redbox Mini 6 (v1) — v1.2" \
-              --notes "Armbian (minimal, LXQt) и LibreELEC с DTB Redbox Mini 6 v1.2: исправлен LAN (x-powers,phy-address), питание USB (VBUS PL5), светодиоды (PL4/PL7) и кнопка питания (PL6); mpv с аппаратным декодированием cedrus/V4L2-Request" && break
-            echo "retry create $i $(date -u +%T)" | tee -a /tmp/attach.log; sleep 30
-          done
-          up_ok=0
-          for i in $(seq 1 30); do
-            timeout 900 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber \
-              /tmp/redbox-mini6-${{ matrix.id }}-*.img.xz /tmp/redbox-mini6-${{ matrix.id }}.sha256 2>>/tmp/attach.log && { up_ok=1; break; }
-            echo "retry upload $i $(date -u +%T)" | tee -a /tmp/attach.log; sleep 60
-          done
-          echo "## attach (${{ matrix.id }})" >> "$GITHUB_STEP_SUMMARY"
-          echo "upload ok: $up_ok" >> "$GITHUB_STEP_SUMMARY"
-          tail -n 40 /tmp/attach.log 2>/dev/null | grep -viE 'x-access-token|ghs_|token ' | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
-
-      - name: Complete missing .sha256 on v1.0
-        if: steps.gate.outputs.skip == 'sha'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          for i in $(seq 1 10); do
-            timeout 900 gh release download v1.2 --repo "$GITHUB_REPOSITORY" --pattern "redbox-mini6-${VARIANT}-*.img.xz" --dir /tmp && break
-            echo "retry download $i $(date -u +%T)"; sleep 30
-          done
-          f=$(ls /tmp/redbox-mini6-${VARIANT}-*.img.xz | head -1)
-          sha256sum "$f" | sed 's|  .*/|  |' | tee /tmp/redbox-mini6-${VARIANT}.sha256
-          for i in $(seq 1 10); do
-            timeout 900 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber /tmp/redbox-mini6-${VARIANT}.sha256 && break
-            echo "retry sha upload $i $(date -u +%T)"; sleep 30
-          done
-
       - name: Upload build diagnostics (best-effort)
         if: always()
         continue-on-error: true
@@ -403,27 +363,6 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-      - name: Attach to v1.0 release
-        if: steps.gate.outputs.skip == 'no'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -x
-          which gh
-          for i in $(seq 1 60); do
-            timeout 120 gh release view v1.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
-            timeout 300 gh release create v1.2 --repo "$GITHUB_REPOSITORY" \
-              --title "Redbox Mini 6 (v1) — v1.2" \
-              --notes "Armbian (minimal, LXQt) и LibreELEC с DTB Redbox Mini 6 v1.2: исправлен LAN (x-powers,phy-address), питание USB (VBUS PL5), светодиоды (PL4/PL7) и кнопка питания (PL6); mpv с аппаратным декодированием cedrus/V4L2-Request" && break
-            echo "retry create $i"; sleep 30
-          done
-          for i in $(seq 1 60); do
-            timeout 1800 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber \
-              /tmp/libreelec-redbox-mini6-*.img.xz /tmp/libreelec-redbox-mini6.sha256 && break
-            echo "retry upload $i"; sleep 30
-          done
-          timeout 120 gh release view v1.0 --repo "$GITHUB_REPOSITORY" --json assets
-
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -431,3 +370,60 @@ jobs:
           path: /tmp/libreelec-redbox-mini6-*.img.xz
           compression-level: 0
           if-no-files-found: error
+
+  deliver:
+    name: Deliver images to v1.2 (clean runner)
+    needs: [build, build-libreelec]
+    if: always()
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - id: minimal
+            prefix: redbox-mini6-minimal
+            artifact: images-minimal
+          - id: lxqt
+            prefix: redbox-mini6-lxqt
+            artifact: images-lxqt
+          - id: le
+            prefix: libreelec-redbox-mini6
+            artifact: libreelec-redbox-mini6
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PREFIX: ${{ matrix.prefix }}
+      ARTIFACT: ${{ matrix.artifact }}
+    steps:
+      - name: Download image artifact
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: /tmp/imgs
+
+      - name: Gate (skip if asset already on v1.2)
+        id: gate
+        run: |
+          names=$(timeout 60 gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
+          if echo "$names" | grep -q "${PREFIX}-.*img\.xz"; then
+            echo "asset ${PREFIX} already on v1.2 - skip"
+            echo "skip=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Attach to v1.2 release
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          ls -lh /tmp/imgs || true
+          f=$(ls /tmp/imgs/${PREFIX}-*.img.xz 2>/dev/null | head -1)
+          [ -n "$f" ] || { echo "no image artifact for ${PREFIX}"; exit 1; }
+          ok=0
+          for i in $(seq 1 5); do
+            timeout 900 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber /tmp/imgs/${PREFIX}-* && { ok=1; break; }
+            echo "retry upload $i $(date -u +%T)"; sleep 30
+          done
+          [ "$ok" = "1" ] || { echo "upload failed after retries"; exit 1; }
+          gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'

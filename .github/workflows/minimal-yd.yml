@@ -16,6 +16,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       YD_FOLDER_KEY: 'Z/Krhrdj9K/cfrJWUJ1oUjKmZda5i9AkB0evgCFraJG8lkJE2pkXpTXOKH4pxNYJq/J6bpmRyOJonT3VoXnDag=='
       IMG_NAME: 'redbox-mini6-minimal-20261205.img.xz'
+      SHA_NAME: 'redbox-mini6-minimal-20261205.sha256'
       IMG_SHA256: '07d9bfb9f1fee46e82b54ad6db4dac1515507afcdcc85dafa8d65eb7522ec223'
     steps:
       - name: Checkout (for notes file)
@@ -48,7 +49,7 @@ jobs:
             return 1
           }
           ydl "/${IMG_NAME}"
-          ydl "/${IMG_NAME}.sha256" || true
+          ydl "/${SHA_NAME}" || true
           ls -la
       - name: Verify sha256
         if: steps.gate.outputs.skip == 'no'
@@ -60,7 +61,7 @@ jobs:
           ok=0
           for i in $(seq 1 20); do
             if gh release upload v1.2 -R "$GITHUB_REPOSITORY" --clobber \
-                 "${IMG_NAME}" "redbox-mini6-minimal-20261205.sha256"; then ok=1; break; fi
+                 "${IMG_NAME}" "${SHA_NAME}"; then ok=1; break; fi
             echo "attempt $i failed, retrying in 30s"; sleep 30
           done
           [ "$ok" = "1" ] || { echo "UPLOAD FAILED after retries"; exit 1; }

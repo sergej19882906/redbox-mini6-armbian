@@ -20,6 +20,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       YD_PATH: '/redbox-mini6'
+      YD_KEEP_EXTRA: 'ProjectivyLauncher-4.74.apk mpv-v4l2req.tar.gz'
     steps:
       - name: Resolve tag
         id: tag
@@ -64,3 +65,29 @@ jobs:
             fi
           done
           exit "$fail"
+      - name: Clean stale files from Yandex.Disk folder
+        env:
+          YANDEX_TOKEN: ${{ secrets.YANDEX_TOKEN }}
+        run: |
+          if [ -z "${YANDEX_TOKEN}" ]; then
+            echo "::notice::secret YANDEX_TOKEN is not set - skipping cleanup"
+            exit 0
+          fi
+          enc() { jq -rn --arg s "$1" '$s|@uri'; }
+          api() { curl -sS -H "Authorization: OAuth ${YANDEX_TOKEN}" "$@"; }
+          keep=$(ls -1 assets; echo "${YD_KEEP_EXTRA}" | tr ' ' '\n' | sed '/^$/d')
+          names=$(api "https://cloud-api.yandex.net/v1/disk/resources?path=$(enc "${YD_PATH}")&limit=1000" | jq -r '._embedded.items[]?.name')
+          if [ -z "${names}" ]; then
+            echo "folder listing failed or empty - cleanup skipped for safety"
+            exit 0
+          fi
+          removed=0
+          while IFS= read -r n; do
+            [ -n "$n" ] || continue
+            if ! grep -Fxq "$n" <<<"$keep"; then
+              code=$(api -X DELETE -o /dev/null -w "%{http_code}" "https://cloud-api.yandex.net/v1/disk/resources?path=$(enc "${YD_PATH}/${n}")&permanently=true")
+              echo "removed ${n} (http ${code})"
+              removed=$((removed+1))
+            fi
+          done <<<"$names"
+          echo "cleanup done: ${removed} stale file(s) removed"

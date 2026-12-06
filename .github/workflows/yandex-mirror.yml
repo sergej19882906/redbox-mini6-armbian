@@ -20,7 +20,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       YD_PATH: '/redbox-mini6'
-      YD_KEEP_EXTRA: 'ProjectivyLauncher-4.74.apk mpv-v4l2req.tar.gz'
+      YD_KEEP_EXTRA: 'ProjectivyLauncher-4.74.apk mpv-v4l2req.tar.gz Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip'
     steps:
       - name: Resolve tag
         id: tag

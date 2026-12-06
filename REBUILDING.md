@@ -27,7 +27,7 @@
 
 | # | Файл | Откуда | Примечание |
 |---|---|---|---|
-| 1 | **LC-X6PRO-4Gddr-20190819.img** | только локальная копия (заводская прошивка) | база всего ATV-образа; хранить обязательно, записать её sha256 здесь при удобстве |
+| 1 | **LC-X6PRO-4Gddr-20190819.img** | зеркало: [папка Яндекс.Диска](https://yadi.sk/d/QIc2IikOeLIFSQ), файл `Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip` (внутри архива — сам `LC-X6PRO-4Gddr-20190819.img`) | sha256 `c710d2b0a0a19fe0e226ed7fbc95bc9f28dcdaddb1e669b10eec12db4ab4b959`; проверено 2026-12-06: 31 из 37 записей байт-в-байт совпадают с `redbox-atv-1.2-20261204.img`, изменены ровно boot/system/vendor + их V-суммы |
 | 2 | **Magisk-v31.1.apk** | [github.com/topjohnwu/Magisk/releases/tag/v31.1](https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk) | из APK берутся `libmagiskinit.so`, `magisk.xz`, `init-ld.xz` |
 | 3 | **allwinner_imagewty.py** | [ChrisHughes/allwinner-image-tool, ветка main](https://raw.githubusercontent.com/ChrisHughes/allwinner-image-tool/main/allwinner_imagewty.py) | распаковка/сборка IMAGEWTY |
 | 4 | **awimg.py** | [well0nez/magcubic-root, ветка master](https://raw.githubusercontent.com/well0nez/magcubic-root/master/awimg.py) | замена разделов, пересчёт V-сумм |
@@ -41,7 +41,12 @@ mkdir -p ~/rb6-inputs && cd ~/rb6-inputs
 curl -LO https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk
 curl -LO https://raw.githubusercontent.com/ChrisHughes/allwinner-image-tool/main/allwinner_imagewty.py
 curl -LO https://raw.githubusercontent.com/well0nez/magcubic-root/master/awimg.py
-# LC-X6PRO-4Gddr-20190819.img и ProjectivyLauncher-4.74.apk — из локальной копии / зеркала Яндекс.Диска
+curl -LO https://github.com/sergej19882906/redbox-mini6-armbian/raw/main/android/tools/sp2raw.py
+curl -LO https://github.com/sergej19882906/redbox-mini6-armbian/raw/main/android/tools/sparse_enc.py
+# База: скачать Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip из папки Яндекс.Диска (выше), распаковать:
+# unzip Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip  → LC-X6PRO-4Gddr-20190819.img
+# echo "c710d2b0a0a19fe0e226ed7fbc95bc9f28dcdaddb1e669b10eec12db4ab4b959  LC-X6PRO-4Gddr-20190819.img" | sha256sum -c -
+# ProjectivyLauncher-4.74.apk — из той же папки Яндекс.Диска
 ```
 
 ### Порядок сборки ATV 1.2

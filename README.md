@@ -97,6 +97,9 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 
 ## Как пересобрать
 
+Подробный чек-лист входных файлов и порядок действий — [REBUILDING.md](REBUILDING.md)
+(Linux — всё в репозитории; Android TV — инструменты в `android/tools/` + 4 внешних входных файла).
+
 1. **GitHub Actions**: вкладка *Actions* → *Armbian + LibreELEC for Redbox Mini 6 (v1)* → **Run workflow**;
    готовые `.img.xz` появятся в **Artifacts** запуска
 2. **Локально**: команды те же, что в workflow; сборка занимает 1–3 часа

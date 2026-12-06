@@ -1,0 +1,66 @@
+name: yandex-mirror
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to mirror (e.g. v1.3)'
+        required: true
+        default: 'v1.3'
+permissions:
+  contents: read
+concurrency:
+  group: yandex-mirror
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YD_PATH: '/redbox-mini6'
+    steps:
+      - name: Resolve tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            echo "tag=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download release assets
+        run: |
+          mkdir -p assets && cd assets
+          gh release download "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" --clobber
+          ls -la
+      - name: Upload assets to Yandex.Disk (retries, publish)
+        env:
+          YANDEX_TOKEN: ${{ secrets.YANDEX_TOKEN }}
+        run: |
+          if [ -z "${YANDEX_TOKEN}" ]; then
+            echo "::notice::secret YANDEX_TOKEN is not set - add it in Settings > Secrets > Actions, then re-run this workflow"
+            exit 0
+          fi
+          enc() { jq -rn --arg s "$1" '$s|@uri'; }
+          api() { curl -sS -H "Authorization: OAuth ${YANDEX_TOKEN}" "$@"; }
+          cd assets
+          fail=0
+          for f in *; do
+            [ -f "$f" ] || continue
+            ok=0
+            for i in $(seq 1 10); do
+              href=$(api "https://cloud-api.yandex.net/v1/disk/resources/upload?path=$(enc "${YD_PATH}/${f}")&overwrite=true" | jq -r '.href // empty')
+              if [ -n "${href}" ]; then
+                if curl -sS -X PUT --retry 5 --retry-delay 10 -T "${f}" "${href}"; then ok=1; break; fi
+              fi
+              echo "upload attempt $i for ${f} failed, retrying in 20s"; sleep 20
+            done
+            if [ "$ok" = "1" ]; then
+              api -X PUT "https://cloud-api.yandex.net/v1/disk/resources/publish?path=$(enc "${YD_PATH}/${f}")" >/dev/null || true
+              echo "uploaded+published: ${f}"
+            else
+              echo "::error::UPLOAD FAILED after retries: ${f}"; fail=1
+            fi
+          done
+          exit "$fail"

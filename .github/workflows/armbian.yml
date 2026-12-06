@@ -77,7 +77,10 @@ jobs:
       - name: Plan (is a build needed?)
         id: plan
         run: |
-          if ls /tmp/${COURIER_PREFIX}-*.img.xz >/dev/null 2>&1; then
+          if [ "$DWMAC_MODULE" = "yes" ]; then
+            echo "DWMAC_MODULE=yes: cached images predate the kernel config tweak - full build required"
+            echo "need_build=yes" >> "$GITHUB_OUTPUT"
+          elif ls /tmp/${COURIER_PREFIX}-*.img.xz >/dev/null 2>&1; then
             echo "image already available from cache - skipping build, going straight to delivery"
             ls -lh /tmp/${COURIER_PREFIX}*
             echo "need_build=no" >> "$GITHUB_OUTPUT"

@@ -1,4 +1,4 @@
-[SIZE=5][B]Готовые образы для TV-приставки Redbox Mini 6 (v1) — релиз v1.2[/B][/SIZE]
+[SIZE=5][B]Готовые образы для TV-приставки Redbox Mini 6 (v1) — релиз v1.3[/B][/SIZE]
 [SIZE=3]Armbian 26.8 (minimal / LXQt) + LibreELEC + [B]Android TV[/B] — Allwinner H6, 1 ГБ RAM[/SIZE]
 
 [SIZE=4][B]Что это[/B][/SIZE]
@@ -6,6 +6,15 @@
 [LIST]
 [*][B]Armbian / LibreELEC[/B] — пишутся на SD-карту (от 4 ГБ), родная Android-прошивка в eMMC не затрагивается
 [*][B]Android TV[/B] — полная замена прошивки в eMMC через USB (настоящий Android TV с Leanback Launcher и GMS)
+[/LIST]
+
+[SIZE=4][B]Что нового в v1.3 (06.12.2026)[/B][/SIZE]
+[LIST]
+[*][B]Заработал Wi-Fi XR819 на Armbian[/B] (minimal, ядро 6.18.40): в DTB добавлен узел SDIO-функции (compatible = "xradio,xr819").
+Разбор показал: драйвер xradio_wlan.ko и прошивки /lib/firmware/xr819/ уже были в ядре Armbian (прошивки байт-в-байт совпадают с BSP),
+в modules.dep/alias записи есть — не хватало только узла в дереве устройств. wlan0 появляется сам: STA/AP, 2.4 ГГц b/g/n.
+Честное предупреждение: XR819 — слабый чип (много потерь кадров у его прошивки), скорость и дальность средние. Это свойство железа, а не образа.
+[*]Образ minimal v1.3 = v1.2 + новый DTB (больше ничего не менялось). В DTB также: 1 ГБ RAM, Ethernet AC200, USB-питание, светодиоды, кнопка.
 [/LIST]
 
 [SIZE=4][B]Что нового в v1.2 (05.12.2026)[/B][/SIZE]
@@ -19,7 +28,7 @@
 
 [SIZE=4][B]Состав релиза[/B][/SIZE]
 [LIST]
-[*][B]redbox-mini6-minimal-20261205.img.xz[/B] (420 МБ) — Armbian 26.8, минимальный сервер
+[*][B]redbox-mini6-minimal-20261206.img.xz[/B] (359 МБ) — Armbian 26.8 минимальный сервер + [B]Wi-Fi XR819[/B] (v1.3)
 [*][B]redbox-mini6-lxqt-20261205.img.xz[/B] (910 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B] + mpv
 [*][B]libreelec-redbox-mini6-20261205.img.xz[/B] (168 МБ) — LibreELEC 12.95 (Kodi)
 [*][B]redbox-atv-1.2-20261204.img[/B] (1594 МБ) — [B]Android TV 9[/B] + root + USB Bluetooth
@@ -64,11 +73,11 @@
 [/spoiler]
 
 [SIZE=4][B]Скачать[/B][/SIZE]
-[B]GitHub Releases — основной источник, всё в одном релизе v1.2:[/B]
-[URL]https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.2[/URL]
+[B]GitHub Releases — основной источник, всё в одном релизе v1.3:[/B]
+[URL]https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.3[/URL]
 [LIST]
 [*]redbox-atv-1.2-20261204.img — Android TV 1.2 (1594 МБ)
-[*]redbox-mini6-minimal-20261205.img.xz — Armbian minimal (420 МБ)
+[*]redbox-mini6-minimal-20261206.img.xz — Armbian minimal + Wi-Fi (359 МБ)
 [*]redbox-mini6-lxqt-20261205.img.xz — Armbian LXQt (910 МБ)
 [*]libreelec-redbox-mini6-20261205.img.xz — LibreELEC (168 МБ)
 [*]контрольные суммы *.sha256 рядом с каждым образом
@@ -78,7 +87,8 @@
 [LIST]
 [*][URL=https://yadi.sk/d/s7csN-JGT-kGGw]redbox-atv-1.2-20261204.img[/URL] — 1594 МБ (Android TV 1.2 + root + USB BT)
 [*][URL=https://yadi.sk/i/VYcWDXa_8qvYhQ]redbox-atv-1.2-20261204.img.sha256.txt[/URL] — контрольная сумма ATV
-[*][URL=https://yadi.sk/d/XKuToHlGMIAHag]redbox-mini6-minimal-20261205.img.xz[/URL] — 420 МБ (minimal/server)
+[*][URL=https://yadi.sk/d/NCAsJW8kvRTFjg]redbox-mini6-minimal-20261206.img.xz[/URL] — 359 МБ (minimal/server + Wi-Fi XR819)
+[*][URL=https://yadi.sk/i/OMaA41jSA95CiQ]redbox-mini6-minimal-20261206.sha256[/URL] — контрольная сумма
 [*][URL=https://yadi.sk/i/IMkrSQYEv0nSEg]redbox-mini6-minimal-20261205.sha256[/URL] — контрольная сумма
 [*][URL=https://yadi.sk/d/RROnBGOA1qs_OA]redbox-mini6-lxqt-20261205.img.xz[/URL] — 910 МБ (LXQt + mpv)
 [*][URL=https://yadi.sk/d/-ULgdNNGHhKlfg]libreelec-redbox-mini6-20261205.img.xz[/URL] — 168 МБ (LibreELEC)

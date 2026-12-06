@@ -2,6 +2,8 @@ name: yandex-mirror
 on:
   release:
     types: [published]
+  push:
+    paths: ['.github/workflows/yandex-mirror.yml']
   workflow_dispatch:
     inputs:
       tag:
@@ -27,8 +29,11 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "release" ]; then
             echo "tag=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
-          else
+          elif [ -n "${{ github.event.inputs.tag }}" ]; then
             echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            latest=$(gh release list -R "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName')
+            echo "tag=${latest}" >> "$GITHUB_OUTPUT"
           fi
       - name: Download release assets
         run: |

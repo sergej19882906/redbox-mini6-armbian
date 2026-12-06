@@ -317,7 +317,7 @@ jobs:
           done
 
   build-libreelec:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || contains(github.event.head_commit.message, 'LE:')
+    if: github.event_name == 'workflow_dispatch' || inputs.release_tag != '' || contains(github.event.head_commit.message, 'LE:')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:

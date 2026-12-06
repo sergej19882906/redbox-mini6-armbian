@@ -79,6 +79,11 @@ system.fex (918 078 564 Б против 905 602 384 у оригинала) в с
 
 `assemble_atv2.py` — генерализованная сборка образа с заменой нескольких
 файлов (boot/sunxi/system) и ростом слотов; supersedes `assemble_atv.py`.
+
+`assemble_atv3.py` — развитие atv2 (база Pendoo ATV 2.1.19): REPL включает
+также `vendor.fex → vendor_new.fex` (USB libbt-vendor). Собирал ATV 1.1
+(`redbox-atv-1.1-20261203.img`). Актуальная сборка ATV 1.2 — на базе LC-X6PRO
+через `assemble_lc.py` (см. ниже).
 Схема: offset_i = orig_offset_i + накопленный сдвиг, прирост сдвига считается
 от НЕсдвинутого оригинального offset (иначе двойной учёт), гэпы оригинала
 сохраняются, Vboot/Vsystem пересчитываются, хвост 0xCD до 512.

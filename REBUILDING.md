@@ -15,7 +15,7 @@
 - **mpv с v4l2-request**: `scripts/build-mpv-v4l2req.sh` + патчи `patches/ffmpeg-v4l2request/`.
 - **Драйвер XR819**: снапшот BSP-драйвера, прошивки и собранный `xradio_wlan.ko` (6.18.40-current-sunxi64) — `wifi/xradio/`;
   исходник — mainline-порт [fifteenhex/xradio @ 3ce657a](https://github.com/fifteenhex/xradio/tree/3ce657ae533e2213f6fda2297da1598fa11d7a03).
-- **Быстрая пересборка из готовых баз v1.2** (только замена DTB): `.github/workflows/deliver-v13-le-lxqt.yml`.
+- **Быстрая пересборка из готовых баз v1.2** (только замена DTB): история — one-shot workflow `deliver-v13-le-lxqt.yml` (удалён после доставки v1.3); воспроизводится по `scripts/inject-dtb.sh` / `scripts/inject-le-dtb.sh`.
 
 Пересборка ядра Linux: добавить `KERNEL_CONFIGURE=yes` в параметрах запуска `armbian.yml`
 (например, для перевода `CONFIG_DWMAC_SUN8I` из `=y` в `=m` — тест воркараунда перезагрузки H6).

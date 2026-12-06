@@ -92,8 +92,8 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 - `checksums/` — контрольные суммы опубликованных образов
 - `scripts/inject-dtb.sh` — внедрение DTB в готовый Armbian-образ
 - `scripts/inject-le-dtb.sh` — внедрение DTB в LibreELEC-образ
-- `.github/workflows/armbian.yml` — сборка в GitHub Actions (cron-дозор каждые 2 ч: доводит до релиза недостающее, лишнее пропускает гейтом)
-- `.github/workflows/minimal-yd*.yml`, `deliver-v13-le-lxqt.yml` — доставка готовых образов в релизы
+- `.github/workflows/armbian.yml` — сборка образов в GitHub Actions (запуск вручную через Run workflow; гейт пропускает варианты, уже лежащие на релизе v1.2)
+- `.github/workflows/yandex-mirror.yml` — автозеркалирование ресурсов последнего релиза на Яндекс.Диск (по publish релиза, вручную или по пушу самого файла) + очистка папки от устаревших файлов
 
 ## Как пересобрать
 

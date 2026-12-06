@@ -1,0 +1,53 @@
+name: deliver-v13-atv
+on:
+  push:
+    paths: ['.github/workflows/deliver-v13-atv.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: deliver-v13-atv
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMG_NAME: 'redbox-atv-1.2-20261204.img'
+      SHA_NAME: 'redbox-atv-1.2-20261204.img.sha256.txt'
+      IMG_SHA256: 'a9d6ae3f9201a1050b8eb7b7f2040d0de9c0fd6079012c4e524f07ec0fe33a04'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Gate (skip if already on v1.3)
+        run: |
+          names=$(gh release view v1.3 -R "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
+          if echo "$names" | grep -q "${IMG_NAME}"; then
+            echo "asset already on v1.3 - nothing to do"
+            echo "skip=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+          fi
+        id: gate
+      - name: Download ATV 1.2 from release v1.2
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          gh release download v1.2 -R "$GITHUB_REPOSITORY" \
+            --clobber --pattern "${IMG_NAME}" --pattern "${SHA_NAME}"
+          ls -la
+      - name: Verify sha256
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          echo "${IMG_SHA256}  ${IMG_NAME}" | sha256sum -c -
+      - name: Upload assets to v1.3 (retries)
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          ok=0
+          for i in $(seq 1 20); do
+            if gh release upload v1.3 -R "$GITHUB_REPOSITORY" --clobber \
+                 "${IMG_NAME}" "${SHA_NAME}"; then ok=1; break; fi
+            echo "attempt $i failed, retrying in 30s"; sleep 30
+          done
+          [ "$ok" = "1" ] || { echo "UPLOAD FAILED after retries"; exit 1; }
+          gh release view v1.3 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'

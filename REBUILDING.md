@@ -27,7 +27,7 @@
 
 | # | Файл | Откуда | Примечание |
 |---|---|---|---|
-| 1 | **LC-X6PRO-4Gddr-20190819.img** | зеркало: [папка Яндекс.Диска](https://yadi.sk/d/QIc2IikOeLIFSQ), файл `Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip` (внутри архива — сам `LC-X6PRO-4Gddr-20190819.img`) | sha256 `c710d2b0a0a19fe0e226ed7fbc95bc9f28dcdaddb1e669b10eec12db4ab4b959`; проверено 2026-12-06: 31 из 37 записей байт-в-байт совпадают с `redbox-atv-1.2-20261204.img`, изменены ровно boot/system/vendor + их V-суммы |
+| 1 | **LC-X6PRO-4Gddr-20190819.img** | прямая ссылка: [Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip](https://yadi.sk/d/-Ntlff2JdyvDLA) (внутри архива — сам `LC-X6PRO-4Gddr-20190819.img`); также в [папке зеркала](https://yadi.sk/d/QIc2IikOeLIFSQ) | sha256 `c710d2b0a0a19fe0e226ed7fbc95bc9f28dcdaddb1e669b10eec12db4ab4b959`; проверено 2026-12-06: 31 из 37 записей байт-в-байт совпадают с `redbox-atv-1.2-20261204.img`, изменены ровно boot/system/vendor + их V-суммы |
 | 2 | **Magisk-v31.1.apk** | [github.com/topjohnwu/Magisk/releases/tag/v31.1](https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk) | из APK берутся `libmagiskinit.so`, `magisk.xz`, `init-ld.xz` |
 | 3 | **allwinner_imagewty.py** | [ChrisHughes/allwinner-image-tool, ветка main](https://raw.githubusercontent.com/ChrisHughes/allwinner-image-tool/main/allwinner_imagewty.py) | распаковка/сборка IMAGEWTY |
 | 4 | **awimg.py** | [well0nez/magcubic-root, ветка master](https://raw.githubusercontent.com/well0nez/magcubic-root/master/awimg.py) | замена разделов, пересчёт V-сумм |

@@ -1,0 +1,81 @@
+name: minimal-yd-v13
+on:
+  push:
+    paths: ['.github/workflows/minimal-yd-v13.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: minimal-yd-v13
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YD_FOLDER_KEY: 'Z/Krhrdj9K/cfrJWUJ1oUjKmZda5i9AkB0evgCFraJG8lkJE2pkXpTXOKH4pxNYJq/J6bpmRyOJonT3VoXnDag=='
+      IMG_NAME: 'redbox-mini6-minimal-20261206.img.xz'
+      SHA_NAME: 'redbox-mini6-minimal-20261206.sha256'
+      IMG_SHA256: 'be32ee800a1128a6df71853905bf3d405f6e01bd34aff12e6ac33c88442ece17'
+    steps:
+      - name: Checkout (for notes file)
+        uses: actions/checkout@v4
+      - name: Gate (skip if already on v1.3)
+        run: |
+          names=$(gh release view v1.3 -R "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
+          if echo "$names" | grep -q "${IMG_NAME}"; then
+            echo "asset already on v1.3 - nothing to do"
+            echo "skip=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+          fi
+        id: gate
+      - name: Download image from Yandex.Disk (public folder)
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          ydl() {
+            local path out href
+            key=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "${YD_FOLDER_KEY}")
+            path=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$1")
+            out=$(basename "$1")
+            for i in $(seq 1 10); do
+              href=$(curl -s "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=${key}&path=${path}" | python3 -c "import sys,json;print(json.load(sys.stdin).get('href',''))")
+              if [ -n "$href" ]; then
+                curl -L --retry 5 --retry-delay 10 -o "$out" "$href" && return 0
+              fi
+              sleep 10
+            done
+            return 1
+          }
+          ydl "/${IMG_NAME}"
+          ydl "/${SHA_NAME}" || true
+          ls -la
+      - name: Verify sha256
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          echo "${IMG_SHA256}  ${IMG_NAME}" | sha256sum -c -
+      - name: Create release v1.3 if missing
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          gh release view v1.3 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+          gh release create v1.3 -R "$GITHUB_REPOSITORY" --title "v1.3 — Armbian minimal с Wi-Fi XR819 (DTB-узел)" --notes "## Что нового
+
+          - **Wi-Fi XR819 на mainline-ядре**: в DTB добавлен узел SDIO-функции \`xr819\` (\`compatible = \"xradio,xr819\"\`).
+            В Armbian-ядре драйвер \`xradio_wlan.ko\` и прошивки \`/lib/firmware/xr819/\` уже есть (прошивки байт-в-байт
+            идентичны BSP), алиасы modules.dep/alias на месте — не хватало только узла в дереве устройств.
+            \`wlan0\` появляется автоматически (STA/AP, 2.4 ГГц b/g/n, mac80211).
+          - База: v1.2 minimal, изменён только DTB (обе копии), модуль и прошивки не тронуты.
+
+          sha256: \`${IMG_SHA256}\`"
+      - name: Upload assets to v1.3 (retries)
+        if: steps.gate.outputs.skip == 'no'
+        run: |
+          ok=0
+          for i in $(seq 1 20); do
+            if gh release upload v1.3 -R "$GITHUB_REPOSITORY" --clobber \
+                 "${IMG_NAME}" "${SHA_NAME}"; then ok=1; break; fi
+            echo "attempt $i failed, retrying in 30s"; sleep 30
+          done
+          [ "$ok" = "1" ] || { echo "UPLOAD FAILED after retries"; exit 1; }
+          gh release view v1.3 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'

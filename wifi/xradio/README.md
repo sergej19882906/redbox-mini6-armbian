@@ -34,6 +34,23 @@ sha256 модуля: `efbd19304c5b4ea6a237ead9b8990a3f5a0e4774c7a897eab1f9127a57
   - 26 — `mac80211.ko` (модуль в образе)
   - 6 — `cfg80211.ko` (модуль в образе)
 
+## Ключевая находка
+
+В Armbian-образе (ядро `6.18.40-current-sunxi64`)
+**модуль `xradio_wlan.ko` и прошивки уже присутствуют**:
+
+- `/lib/modules/6.18.40-current-sunxi64/kernel/drivers/net/wireless/xradio/xradio_wlan.ko`
+  (205 144 Б, vermagic совпадает, metadata `author=XRadioTech` — тот же драйвер,
+  что и fifteenhex-порт; 185/185 функций совпадают с нашей сборкой);
+- `/lib/firmware/xr819/{boot,fw,sdd}_xr819.bin` — **байт-в-байт идентичны**
+  BSP-прошивкам (все 3 sha256 совпадают с блобами из Android-прошивки);
+- `modules.dep` / `modules.alias` уже содержат запись драйвера и
+  SDIO-алиас `sdio:c*v0020d2281*`.
+
+Единственное, чего не хватало для работы Wi-Fi — **узла SDIO-функции в DTB**
+(драйвер привязывается по `compatible = "xradio,xr819"`). Поэтому для образа
+v1.3 достаточно нового DTB — модуль и прошивки из образа не трогаем.
+
 ## DTB
 
 В `dts/sun50i-h6-redbox-mini6.dts` добавлен узел SDIO-функции:
@@ -53,22 +70,23 @@ sha256 модуля: `efbd19304c5b4ea6a237ead9b8990a3f5a0e4774c7a897eab1f9127a57
 используется. Собранный DTB — `dtb/sun50i-h6-redbox-mini6.dtb`
 (25 760 Б, sha256 `ca63329fadb72d0351516381a16d56deba8e328fc332234e10313454af417670`).
 
-## Установка на устройство (Armbian v1.2 с root)
+## Установка
+
+**В образе v1.3 (`redbox-mini6-minimal-20261206`) всё уже интегрировано** —
+только DTB обновлён; модуль и прошивки берутся из самого образа.
+
+Если нужно добавить Wi-Fi в более старый образ v1.2/v1.0 вручную:
 
 ```bash
-# 1. DTB (в /boot/dtb или boot/dtb/<ver> по раскладке образа)
-sudo cp sun50i-h6-redbox-mini6.dtb /boot/dtb/allwinner/  # или как смонтировано
+# 1. DTB (в /boot/dtb/allwinner/ и /usr/lib/linux-image-*/allwinner/)
+sudo cp sun50i-h6-redbox-mini6.dtb /boot/dtb/allwinner/
+sudo cp sun50i-h6-redbox-mini6.dtb /usr/lib/linux-image-*/allwinner/
 
-# 2. модуль
-sudo install -D -m 0644 xradio_wlan.ko \
-    /lib/modules/6.18.40-current-sunxi64/updates/drivers/net/wireless/xradio/xradio_wlan.ko
-sudo depmod -a
+# 2. модуль — только если отсутствует (в v1.2 уже есть):
+#    /lib/modules/6.18.40-current-sunxi64/kernel/drivers/net/wireless/xradio/
+#    + прошивки /lib/firmware/xr819/ (в v1.2 уже есть)
 
-# 3. прошивки
-sudo install -d -m 0755 /lib/firmware/xr819
-sudo install -m 0644 firmware/*.bin /lib/firmware/xr819/
-
-# 4. перезагрузка
+# 3. перезагрузка
 sudo reboot
 # затем: ip link  → должен появиться wlan0 (STA/AP/dual через mac80211)
 ```

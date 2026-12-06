@@ -7,6 +7,10 @@ on:
         description: 'Force rebuild variant (minimal / lxqt), bypasses gate'
         required: false
         default: ''
+      dwmac_module:
+        description: 'Build kernel with CONFIG_DWMAC_SUN8I=m (H6 reboot workaround)'
+        required: false
+        default: 'no'
   workflow_call:
     inputs:
       force_variant:
@@ -19,6 +23,11 @@ on:
         required: false
         type: string
         default: 'v1.2'
+      dwmac_module:
+        description: 'Build kernel with CONFIG_DWMAC_SUN8I=m (H6 reboot workaround)'
+        required: false
+        type: string
+        default: 'no'
   push:
     branches:
       - main
@@ -50,6 +59,7 @@ jobs:
       VARIANT: ${{ matrix.id }}
       COURIER_PREFIX: redbox-mini6-${{ matrix.id }}
       RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.2' }}
+      DWMAC_MODULE: ${{ github.event.inputs.dwmac_module || inputs.dwmac_module || 'no' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -114,6 +124,13 @@ jobs:
                       /opt/hostedtoolcache/CodeQL
           sudo docker image prune -af || true
           df -h /
+
+      - name: Kernel config tweak (CONFIG_DWMAC_SUN8I=m, H6 reboot workaround)
+        if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes' && env.DWMAC_MODULE == 'yes'
+        run: |
+          printf '\n# H6 reboot workaround: dwmac-sun8i as module (unloaded at reboot)\nCONFIG_DWMAC_SUN8I=m\n' \
+            >> /tmp/armbian-build/config/kernel/linux-sunxi64-current.config
+          tail -3 /tmp/armbian-build/config/kernel/linux-sunxi64-current.config
 
       - name: Build Armbian (${{ matrix.id }})
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'

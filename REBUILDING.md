@@ -17,8 +17,15 @@
   исходник — mainline-порт [fifteenhex/xradio @ 3ce657a](https://github.com/fifteenhex/xradio/tree/3ce657ae533e2213f6fda2297da1598fa11d7a03).
 - **Быстрая пересборка из готовых баз v1.2** (только замена DTB): история — one-shot workflow `deliver-v13-le-lxqt.yml` (удалён после доставки v1.3); воспроизводится по `scripts/inject-dtb.sh` / `scripts/inject-le-dtb.sh`.
 
-Пересборка ядра Linux: добавить `KERNEL_CONFIGURE=yes` в параметрах запуска `armbian.yml`
-(например, для перевода `CONFIG_DWMAC_SUN8I` из `=y` в `=m` — тест воркараунда перезагрузки H6).
+Пересборка ядра Linux (воркараунд перезагрузки H6, кандидат v1.4): в `armbian.yml` есть
+вход `dwmac_module` (workflow_dispatch / workflow_call). При `dwmac_module=yes` перед сборкой
+в `config/kernel/linux-sunxi64-current.config` дописывается `CONFIG_DWMAC_SUN8I=m` — dwmac-sun8i
+станет модулем, выгружаемым при reboot (классический воркараунд «H6 reboot problem», 2019).
+Релизный pipeline (`release.yml`) собирает теговые релизы всегда с `dwmac_module: 'yes'`.
+HDMI-CEC на H6 в mainline не поддерживается (драйвер только для A10/A20) — для CEC нужен
+драйверный патч ядра, не DTB.
+ИК-приёмник (`r_ir`) уже включён в DTB из mainline `sun50i-h6-tanix.dtsi`; карта —
+`rc-tanix-tx5max` (строка `linux,rc-map-name` в `dts/sun50i-h6-redbox-mini6.dts`).
 
 ## Android TV (redbox-atv-1.2) — инструменты в репо, входные файлы отдельно
 

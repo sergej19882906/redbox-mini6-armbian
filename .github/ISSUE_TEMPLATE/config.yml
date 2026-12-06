@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Готовые образы (релизы)
+    url: https://github.com/sergej19882906/redbox-mini6-armbian/releases
+    about: Все версии прошивок и контрольные суммы
+  - name: Вопросы по пересборке
+    url: https://github.com/sergej19882906/redbox-mini6-armbian/blob/main/REBUILDING.md
+    about: Чек-лист пересборки всех образов — REBUILDING.md

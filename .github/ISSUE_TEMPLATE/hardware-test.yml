@@ -1,0 +1,117 @@
+name: Тест на железе
+description: Отчёт о проверке образа на реальной приставке Redbox Mini 6 (v1)
+title: '[Тест] <образ, например minimal v1.3>'
+labels: ['hardware-test']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за тест на железе! Заполните только то, что реально проверили —
+        по каждому пункту: работает / не работает / не проверял.
+
+  - type: dropdown
+    id: image
+    attributes:
+      label: Образ и версия
+      options:
+        - Armbian minimal v1.3
+        - Armbian LXQt v1.3
+        - LibreELEC v1.3
+        - Android TV 1.2
+        - Другое (укажите в описании)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Приставка
+      options:
+        - Redbox Mini 6 v1 (A1/Velcom, 1 ГБ)
+        - Другой клон Tanix TX6 (укажите в описании)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: boot
+    attributes:
+      label: Загрузка образа
+      options:
+        - Загрузился, работает
+        - Загрузился с проблемами (опишите)
+        - Не загрузился
+        - Не проверял
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reboot
+    attributes:
+      label: Перезагрузка (sudo reboot / из меню)
+      description: Известная проблема H6 на mainline — критично важный пункт
+      options:
+        - Перезагрузка работает
+        - Зависает при перезагрузке (пришлось выключить из розетки)
+        - Не проверял
+    validations:
+      required: true
+
+  - type: dropdown
+    id: wifi
+    attributes:
+      label: Wi-Fi XR819 (wlan0, подключение к точке)
+      options:
+        - Работает
+        - Не работает
+        - Нет Wi-Fi в v1.2 и старее
+        - Не проверял
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ethernet
+    attributes:
+      label: Ethernet (кабель)
+      options:
+        - Работает
+        - Не работает
+        - Не проверял
+    validations:
+      required: true
+
+  - type: textarea
+    id: bt
+    attributes:
+      label: Bluetooth (USB-донгл; для Android TV — из коробки)
+      description: Модель донгла и результат (появился ли hci0 / «Пульты и аксессуары»)
+      placeholder: |
+        CSR 4.0 — работает: геймпад подключился
+
+  - type: textarea
+    id: ir
+    attributes:
+      label: ИК-пульт
+      description: Модель пульта и результат (Android TV — раскладки из коробки; Linux — если проверяли)
+      placeholder: |
+        Родной пульт Redbox — кнопки работают
+
+  - type: dropdown
+    id: video
+    attributes:
+      label: Видео/аудио
+      options:
+        - Всё работает (включая аппаратное декодирование)
+        - Видео работает, проблемы со звуком
+        - Проблемы с видео
+        - Не проверял
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи и подробности
+      description: |
+        Для проблем: dmesg, journalctl -b или фото экрана.
+        Для Armbian: sudo dmesg > dmesg.txt и приложите файл.
+      placeholder: Опишите проблемы или напишите «всё штатно»

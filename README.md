@@ -43,6 +43,7 @@ LibreELEC — из [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreEL
 ## Запись на флешку
 
 ```bash
+bash scripts/verify-release.sh redbox-mini6-minimal-20261206.img.xz   # проверка суммы (или всей папки с образами)
 xz -d redbox-mini6-minimal-*.img.xz
 sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 ```
@@ -92,6 +93,12 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 - `checksums/` — контрольные суммы опубликованных образов
 - `scripts/inject-dtb.sh` — внедрение DTB в готовый Armbian-образ
 - `scripts/inject-le-dtb.sh` — внедрение DTB в LibreELEC-образ
+- `scripts/verify-release.sh` — проверка скачанных образов по sha256 (sidecar-файлы или `checksums/`)
+
+## Лицензии
+
+Собственный код — [MIT](LICENSE); сторонние компоненты (драйвер XR819, прошивки, база Android TV,
+Magisk, Projectivy и др.) — на условиях своих лицензий, происхождение каждого — [NOTICE.md](NOTICE.md).
 - `.github/workflows/armbian.yml` — сборка образов в GitHub Actions (вручную через Run workflow, по вызову из других workflow или по пушу; гейт пропускает варианты, уже лежащие на целевом релизе)
 - `.github/workflows/release.yml` — релиз по тегу: push тега `v*` → черновик релиза с автонотами + автосборка minimal/lxqt/LibreELEC и привязка ресурсов; публикация релиза запускает зеркало
 - `.github/workflows/deliver-images.yml` — переиспользуемая доставка ресурсов в релиз (копирование с другого релиза или из артефактов сборки) с проверкой sha256

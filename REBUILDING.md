@@ -71,6 +71,20 @@ curl -LO https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/ta
 (ссылка выше), host-пакеты `bc flex bison`. Верификация символов — по kallsyms работающего ядра
 приставки (vermagic `4.9.118 SMP preempt mod_unload modversions aarch64`). Детали — `android/btusb/README.md`.
 
+### Релиз по тегу (v1.4+)
+
+1. `git tag v1.4 && git push origin v1.4` → workflow **release**:
+   создаёт черновик релиза с автонотами и запускает сборку minimal / lxqt / LibreELEC
+   (через reusable-вызов `armbian.yml` с `release_tag=v1.4`); ресурсы прилетают в черновик сами
+2. Проверить ресурсы черновика, поправить описание (таблица + sha256 по образцу v1.3),
+   зафиксировать суммы в `checksums/`, затем **Publish** — публикация запустит `yandex-mirror`
+   (загрузка + публикация ссылок + очистка папки от устаревших файлов)
+3. Ручная доставка ресурсов в релиз — workflow **deliver-images** (target_tag,
+   source_release для копирования с другого релиза или артефакты текущего прогона;
+   sha256 проверяются перед загрузкой)
+4. Быстрые проверки репо — workflow **check** (py_compile, shellcheck, YAML,
+   DTS-guard: перекомпиляция `dts/` против stable v6.18.40 и сверка с `dtb/`)
+
 ### Что уже в репозитории (ничего докачивать не нужно)
 
 - `android/btusb/` — `btusb.ko` (композит btusb+btintel+btbcm+btrtl для 4.9.118) + `Kbuild` + `build.sh`

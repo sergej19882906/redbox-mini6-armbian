@@ -1,0 +1,57 @@
+name: Tag release (draft + auto-build + attach)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release (e.g. v1.4)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard (tag exists)
+        run: |
+          git fetch --quiet origin "refs/tags/$TAG:refs/tags/$TAG" \
+            || { echo "::error::tag $TAG not found"; exit 1; }
+      - name: Create draft release if missing
+        run: |
+          if timeout 60 gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $TAG already exists - reusing"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --generate-notes
+            echo "draft release $TAG created"
+          fi
+      - name: Next steps
+        run: |
+          {
+            echo "## Release $TAG (draft)"
+            echo "- сборка minimal / lxqt / LibreELEC запущена джобой images, ресурсы прилетят в черновик автоматически"
+            echo "- после сборки проверь ресурсы и **опубликуй** релиз (Publish) - публикация запустит yandex-mirror"
+            echo "- доставить ресурсы вручную (например, копировать с другого релиза) - workflow **deliver-images** (target_tag=$TAG)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  images:
+    name: Build minimal / lxqt / LibreELEC → ${{ github.event.inputs.tag || github.ref_name }}
+    needs: prepare
+    uses: ./.github/workflows/armbian.yml
+    with:
+      release_tag: ${{ github.event.inputs.tag || github.ref_name }}

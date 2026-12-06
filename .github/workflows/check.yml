@@ -1,0 +1,94 @@
+name: Repo checks (lint + DTS guard)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'dts/**'
+      - 'dtb/**'
+      - 'scripts/**'
+      - 'android/tools/**'
+      - 'android/btusb/**'
+      - 'wifi/xradio/**'
+      - '.github/workflows/check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-checks
+  cancel-in-progress: false
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python bytecode compile (android/tools)
+        run: python3 -m py_compile android/tools/*.py
+      - name: shellcheck (scripts and module builds)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends shellcheck
+          shellcheck -S error scripts/*.sh android/btusb/build.sh wifi/xradio/build.sh
+      - name: Validate workflow YAML
+        run: |
+          python3 - <<'EOF'
+          import glob, sys
+          import yaml
+          bad = 0
+          for f in sorted(glob.glob('.github/workflows/*.yml')):
+              try:
+                  yaml.safe_load(open(f))
+                  print('OK  ', f)
+              except Exception as e:
+                  bad += 1
+                  print('FAIL', f, '-', e)
+          sys.exit(1 if bad else 0)
+          EOF
+
+  dts-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dtc
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends device-tree-compiler
+          dtc --version | head -1
+      - name: Kernel DTS includes (stable v6.18.40, sparse clone)
+        run: |
+          git clone --depth=1 --filter=blob:none --sparse \
+            --branch v6.18.40 https://github.com/gregkh/linux /tmp/linux
+          cd /tmp/linux
+          git sparse-checkout set arch/arm64/boot/dts/allwinner include/dt-bindings
+      - name: Compile sun50i-h6-redbox-mini6.dts
+        run: |
+          cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
+            -I /tmp/linux/arch/arm64/boot/dts/allwinner -I /tmp/linux/include \
+            dts/sun50i-h6-redbox-mini6.dts -o /tmp/rb6-pre.dts
+          dtc -I dts -O dtb -o /tmp/rb6-fresh.dtb /tmp/rb6-pre.dts
+      - name: Compare with committed dtb
+        run: |
+          if cmp -s /tmp/rb6-fresh.dtb dtb/sun50i-h6-redbox-mini6.dtb; then
+            echo "byte-identical with dtb/sun50i-h6-redbox-mini6.dtb"
+            exit 0
+          fi
+          dtc -I dtb -O dts -o /tmp/fresh.decompiled.dts /tmp/rb6-fresh.dtb
+          dtc -I dtb -O dts -o /tmp/committed.decompiled.dts dtb/sun50i-h6-redbox-mini6.dtb
+          if diff -u /tmp/committed.decompiled.dts /tmp/fresh.decompiled.dts > /tmp/dts.diff; then
+            echo "::warning::bytes differ but decompiled trees identical (dtc version drift) - OK"
+          else
+            {
+              echo "## DTS drift: dts/ vs dtb/sun50i-h6-redbox-mini6.dtb"
+              echo '```diff'
+              head -100 /tmp/dts.diff
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::dts/ and dtb/ are out of sync"
+            exit 1
+          fi

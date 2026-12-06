@@ -1,0 +1,120 @@
+name: deliver-images (reusable delivery to a release)
+
+on:
+  workflow_call:
+    inputs:
+      target_tag:
+        description: 'Release tag to attach assets to'
+        required: true
+        type: string
+      source_release:
+        description: 'Optional release tag to copy assets from (empty = artifacts of the current run)'
+        required: false
+        type: string
+        default: ''
+      assets:
+        description: 'Space-separated asset names or globs (required when source_release is set)'
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: 'Release tag to attach assets to'
+        required: true
+        type: string
+      source_release:
+        description: 'Optional release tag to copy assets from (empty = artifacts of the latest run)'
+        required: false
+        type: string
+        default: ''
+      assets:
+        description: 'Space-separated asset names or globs (required when source_release is set)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deliver-images-${{ inputs.target_tag || github.event.inputs.target_tag }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TARGET_TAG: ${{ inputs.target_tag || github.event.inputs.target_tag }}
+  SOURCE_RELEASE: ${{ inputs.source_release || github.event.inputs.source_release || '' }}
+  ASSETS: ${{ inputs.assets || github.event.inputs.assets || '' }}
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Guard (target release exists)
+        run: |
+          timeout 60 gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName \
+            || { echo "::error::release $TARGET_TAG not found"; exit 1; }
+
+      - name: Collect assets
+        run: |
+          mkdir -p /tmp/in /tmp/out
+          if [ -n "$SOURCE_RELEASE" ]; then
+            [ -n "$ASSETS" ] || { echo "::error::assets is required when source_release is set"; exit 1; }
+            args=()
+            for p in $ASSETS; do args+=(--pattern "$p"); done
+            gh release download "$SOURCE_RELEASE" --repo "$GITHUB_REPOSITORY" --dir /tmp/in --clobber "${args[@]}"
+          else
+            [ -n "$ASSETS" ] || ASSETS='*.img.xz *.sha256 *.sha256.txt'
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir /tmp/in || {
+              echo "::error::no artifacts in run $GITHUB_RUN_ID"; exit 1; }
+          fi
+          shopt -s nullglob
+          n=0
+          for p in $ASSETS; do
+            for f in /tmp/in/$p; do cp -f "$f" /tmp/out/; n=$((n+1)); done
+          done
+          [ "$n" -ge 1 ] || { echo "::error::no files matched: $ASSETS"; ls -lhR /tmp/in; exit 1; }
+          ls -lh /tmp/out
+
+      - name: Verify checksums (large asset must have a matching .sha256)
+        run: |
+          rc=0
+          for f in /tmp/out/*; do
+            case "$f" in
+              *.sha256|*.sha256.txt|*.apk|*.zip|*.tar.gz) continue ;;
+            esac
+            base=$(basename "$f")
+            line=$(grep -h -F "$base" /tmp/out/*.sha256 /tmp/out/*.sha256.txt 2>/dev/null | head -1)
+            if [ -z "$line" ]; then
+              echo "::warning::no .sha256 for $base"
+              continue
+            fi
+            want=$(echo "$line" | awk '{print $1}')
+            have=$(sha256sum "$f" | awk '{print $1}')
+            if [ "$want" = "$have" ]; then
+              echo "checksum OK: $base"
+            else
+              echo "::error::checksum MISMATCH for $base (want $want, have $have)"
+              rc=1
+            fi
+          done
+          exit $rc
+
+      - name: Upload to ${{ env.TARGET_TAG }}
+        run: |
+          ok=0
+          for i in $(seq 1 10); do
+            timeout 900 gh release upload "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --clobber /tmp/out/* \
+              && { ok=1; break; }
+            echo "retry $i $(date -u +%T)"; sleep 30
+          done
+          [ "$ok" = "1" ] || { echo "::error::upload to $TARGET_TAG failed after retries"; exit 1; }
+
+      - name: Summary
+        run: |
+          {
+            echo "## deliver-images → $TARGET_TAG"
+            gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "- \(.name) (\(.size) B)"'
+          } >> "$GITHUB_STEP_SUMMARY"

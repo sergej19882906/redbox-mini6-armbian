@@ -7,6 +7,18 @@ on:
         description: 'Force rebuild variant (minimal / lxqt), bypasses gate'
         required: false
         default: ''
+  workflow_call:
+    inputs:
+      force_variant:
+        description: 'Force rebuild variant (minimal / lxqt), bypasses gate'
+        required: false
+        type: string
+        default: ''
+      release_tag:
+        description: 'Release tag to gate against and attach to (default v1.2)'
+        required: false
+        type: string
+        default: 'v1.2'
   push:
     branches:
       - main
@@ -37,6 +49,7 @@ jobs:
     env:
       VARIANT: ${{ matrix.id }}
       COURIER_PREFIX: redbox-mini6-${{ matrix.id }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.2' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -67,10 +80,10 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-          FORCE_VARIANT: ${{ github.event.inputs.force_variant || '' }}
+          FORCE_VARIANT: ${{ github.event.inputs.force_variant || inputs.force_variant || '' }}
           COMMIT_MSG: ${{ github.event.head_commit.message || '' }}
         run: |
-          names=$(timeout 60 gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
+          names=$(timeout 60 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
           if [ "$FORCE_VARIANT" = "$VARIANT" ] || echo "$COMMIT_MSG" | grep -q "REBUILD:$VARIANT\b"; then
             echo "skip=no" >> "$GITHUB_OUTPUT"
             echo "forced rebuild of ${VARIANT} - bypassing gate"
@@ -84,7 +97,7 @@ jobs:
           if echo "$names" | grep -q "redbox-mini6-${VARIANT}-.*\.img\.xz"; then
             if echo "$names" | grep -q "redbox-mini6-${VARIANT}\.sha256"; then
               echo "skip=yes" >> "$GITHUB_OUTPUT"
-              echo "asset ${VARIANT} complete on v1.2 - skip"
+              echo "asset ${VARIANT} complete on ${RELEASE_TAG} - skip"
             else
               echo "skip=sha" >> "$GITHUB_OUTPUT"
               echo "image ${VARIANT} present but .sha256 missing - will complete checksum only"
@@ -168,7 +181,7 @@ jobs:
           done
           ls -lh /tmp/redbox-mini6-${VARIANT}*
 
-      - name: Attach directly to v1.2 (primary path, early)
+      - name: Attach directly to ${{ env.RELEASE_TAG }} (primary path, early)
         id: attach
         if: steps.gate.outputs.skip != 'yes'
         env:
@@ -178,7 +191,7 @@ jobs:
           [ -n "$f" ] || { echo "no image to attach"; exit 0; }
           ok=0
           for i in $(seq 1 10); do
-            timeout 900 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber \
+            timeout 900 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
               "$f" "/tmp/redbox-mini6-${VARIANT}.sha256" && { ok=1; break; }
             echo "retry $i $(date -u +%T)"; sleep 60
           done
@@ -261,6 +274,7 @@ jobs:
 
   sha-files:
     name: Publish per-date .sha256 files to v1.0
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
@@ -284,11 +298,12 @@ jobs:
           done
 
   build-libreelec:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'LE:')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || contains(github.event.head_commit.message, 'LE:')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
       COURIER_PREFIX: libreelec-redbox-mini6
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.2' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -304,10 +319,10 @@ jobs:
             echo "forced LE rebuild - bypassing gate"
             exit 0
           fi
-          names=$(timeout 60 gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
+          names=$(timeout 60 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
           if echo "$names" | grep -q "libreelec-redbox-mini6-"; then
             echo "skip=yes" >> "$GITHUB_OUTPUT"
-            echo "LE asset already on v1.2 - skip"
+            echo "LE asset already on ${RELEASE_TAG} - skip"
           else
             echo "skip=no" >> "$GITHUB_OUTPUT"
             echo "LE asset missing - build"
@@ -388,7 +403,7 @@ jobs:
           if-no-files-found: error
 
   deliver:
-    name: Deliver images to v1.2 (clean runner)
+    name: Deliver images to the target release (clean runner)
     needs: [build, build-libreelec]
     if: always()
     strategy:
@@ -411,6 +426,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PREFIX: ${{ matrix.prefix }}
       ARTIFACT: ${{ matrix.artifact }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.2' }}
     steps:
       - name: Download image artifact
         continue-on-error: true
@@ -419,18 +435,18 @@ jobs:
           name: ${{ matrix.artifact }}
           path: /tmp/imgs
 
-      - name: Gate (skip if asset already on v1.2)
+      - name: Gate (skip if asset already on the target release)
         id: gate
         run: |
-          names=$(timeout 60 gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
+          names=$(timeout 60 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
           if echo "$names" | grep -q "${PREFIX}-.*img\.xz"; then
-            echo "asset ${PREFIX} already on v1.2 - skip"
+            echo "asset ${PREFIX} already on ${RELEASE_TAG} - skip"
             echo "skip=yes" >> "$GITHUB_OUTPUT"
           else
             echo "skip=no" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Attach to v1.2 release
+      - name: Attach to ${{ env.RELEASE_TAG }} release
         if: steps.gate.outputs.skip == 'no'
         run: |
           ls -lh /tmp/imgs || true
@@ -438,10 +454,10 @@ jobs:
           [ -n "$f" ] || { echo "no image artifact for ${PREFIX}"; exit 1; }
           ok=0
           for i in $(seq 1 5); do
-            timeout 900 gh release upload v1.2 --repo "$GITHUB_REPOSITORY" --clobber /tmp/imgs/${PREFIX}-* && { ok=1; break; }
+            timeout 900 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber /tmp/imgs/${PREFIX}-* && { ok=1; break; }
             echo "retry upload $i $(date -u +%T)"; sleep 30
           done
           [ "$ok" = "1" ] || { echo "upload failed after retries"; exit 1; }
-          gh release view v1.2 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
 # ci: rerun minimal delivery (2026-12-05)

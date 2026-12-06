@@ -65,7 +65,7 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 
 - **Wi-Fi** XR819 — из ядра (`xradio`); в образах v1.3 добавлен узел SDIO-функции в DTB — `wlan0` появляется автоматически (STA/AP, 2.4 ГГц b/g/n)
 - **ИК-приёмник** — узел `r_ir` включён в DTB (карта `rc-tanix-tx5max`); проверка: `apt install ir-keytable && ir-keytable -t` (нажимайте кнопки пульта, scancodes видны в консоли); если кнопки пульта не совпадают — смените карту (`ir-keytable -w /etc/rc_keymaps/<map>.toml -s rc0`)
-- **HDMI-CEC** — НЕ поддерживается mainline-ядром для H6 (драйвер CEC есть только у старых A10/A20); потребуется патч ядра — сейчас не реализовано
+- **HDMI-CEC** — поддерживается mainline-ядром через `dw-hdmi-cec` (DesignWare HDMI в H6 умеет CEC; `CONFIG_DRM_DW_HDMI_CEC=m` уже включён в конфиге Armbian, cec-клок есть в DTB). Проверка в Armbian: `apt install cec-utils && echo 'on 0' | cec-client -s -d 1`. В LibreELEC — включён в Kodi по умолчанию. Нюанс: после выключения/включения ТВ CEC может ожить только после перезагрузки бокса (известная особенность HW CEC на H6)
 - **Bluetooth** — любой USB-донгл (`btusb`), в Armbian и LibreELEC работает «из коробки»; в Android TV — btusb.ko + libbt-vendor («Пульты и аксессуары»)
 - **Ethernet** (EMAC + AC200 ePHY) — во всех образах, включая Android TV (DTB i2c3 @ 0x10, pwm1 24 МГц)
 - **Видео/аудио** в LibreELEC — аппаратное (CedarX); в Armbian — **mpv + v4l2-request** (cedrus, `vo=gpu-next`) в образах minimal и LXQt

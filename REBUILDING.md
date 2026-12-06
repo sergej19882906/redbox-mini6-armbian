@@ -22,8 +22,11 @@
 в `config/kernel/linux-sunxi64-current.config` дописывается `CONFIG_DWMAC_SUN8I=m` — dwmac-sun8i
 станет модулем, выгружаемым при reboot (классический воркараунд «H6 reboot problem», 2019).
 Релизный pipeline (`release.yml`) собирает теговые релизы всегда с `dwmac_module: 'yes'`.
-HDMI-CEC на H6 в mainline не поддерживается (драйвер только для A10/A20) — для CEC нужен
-драйверный патч ядра, не DTB.
+HDMI-CEC на H6 в mainline поддерживается: DesignWare HDMI-контроллер умеет CEC, драйвер
+`dw-hdmi-cec` включён в конфиге Armbian (`CONFIG_DRM_DW_HDMI_CEC=m`), ядро dw-hdmi само
+регистрирует CEC-устройство, cec-клок (`CLK_HDMI_CEC`) уже описан в sun50i-h6.dtsi.
+Патч ядра и правка DTB не нужны. Нюанс: после выключения/включения ТВ CEC может ожить
+только после перезагрузки бокса (известная особенность HW CEC на H6).
 ИК-приёмник (`r_ir`) уже включён в DTB из mainline `sun50i-h6-tanix.dtsi`; карта —
 `rc-tanix-tx5max` (строка `linux,rc-map-name` в `dts/sun50i-h6-redbox-mini6.dts`).
 

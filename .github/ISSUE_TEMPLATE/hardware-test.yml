@@ -96,6 +96,19 @@ body:
         Родной пульт Redbox — кнопки работают
 
   - type: dropdown
+    id: cec
+    attributes:
+      label: HDMI-CEC (пульт ТВ управляет боксом)
+      description: 'Linux: apt install cec-utils && echo ''on 0'' | cec-client -s -d 1. LibreELEC/ATV: настройки Kodi → CEC. Нюанс H6: после выкл/вкл ТВ может понадобиться перезагрузка бокса'
+      options:
+        - Работает (в обе стороны: ТВ → бокс и бокс → ТВ)
+        - Работает частично (опишите в логах)
+        - Не работает
+        - Не проверял
+    validations:
+      required: true
+
+  - type: dropdown
     id: video
     attributes:
       label: Видео/аудио

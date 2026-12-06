@@ -31,8 +31,8 @@
 [SIZE=4][B]Состав релиза[/B][/SIZE]
 [LIST]
 [*][B]redbox-mini6-minimal-20261206.img.xz[/B] (359 МБ) — Armbian 26.8 минимальный сервер + [B]Wi-Fi XR819[/B] (v1.3)
-[*][B]redbox-mini6-lxqt-20261205.img.xz[/B] (910 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B] + mpv
-[*][B]libreelec-redbox-mini6-20261205.img.xz[/B] (168 МБ) — LibreELEC 12.95 (Kodi)
+[*][B]redbox-mini6-lxqt-20261206.img.xz[/B] (782 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B] + mpv + [B]Wi-Fi XR819[/B]
+[*][B]libreelec-redbox-mini6-20261206.img.xz[/B] (167 МБ) — LibreELEC 12.95 (Kodi) + [B]Wi-Fi XR819[/B]
 [*][B]redbox-atv-1.2-20261204.img[/B] (1594 МБ) — [B]Android TV 9[/B] + root + USB Bluetooth
 [*][B]mpv-v4l2req.tar.gz[/B] (18 МБ) — mpv с аппаратным декодированием отдельным архивом (для старых образов)
 [/LIST]
@@ -54,7 +54,7 @@
 [SIZE=4][B]Что внутри Linux-образов[/B][/SIZE]
 [LIST]
 [*]Ядро [B]6.18.40[/B] (mainline + патчи Armbian для sun50i-h6)
-[*]Собственный DTB [B]sun50i-h6-redbox-mini6.dtb v1.2[/B]: 1 ГБ RAM, [B]Ethernet AC200[/B] (i2c3 @ 0x10, pwm1 24 МГц), USB VBUS, светодиоды, кнопка питания
+[*]Собственный DTB [B]sun50i-h6-redbox-mini6.dtb v1.3[/B] (v1.2 + узел Wi-Fi XR819): 1 ГБ RAM, [B]Ethernet AC200[/B] (i2c3 @ 0x10, pwm1 24 МГц), USB VBUS, светодиоды, кнопка питания
 [*]GPU Mali-T720 — [B]panfrost[/B] (рабочий стол ускоряется)
 [*]Видеодекодер [B]cedrus[/B] (V4L2) + [B]mpv с hwdec=v4l2request, vo=gpu-next[/B] (FFmpeg 9.0.2 с патчами v4l2-request, libplacebo 7.387) — уже в образах
 [*]Bluetooth — любой USB-донгл (btusb), из коробки
@@ -62,7 +62,7 @@
 
 [SIZE=4][B]Ограничения (mainline)[/B][/SIZE]
 [LIST]
-[*][B]Wi-Fi XR819[/B] — в mainline не поддерживается (xradio), работать не будет; LAN/USB — работают
+[*][B]Wi-Fi XR819[/B] — в v1.3 работает на всех трёх Linux-образах (драйвер xradio из mainline-ядра, узел добавлен в DTB); чип слабый — скорость и дальность средние; LAN/USB — работают
 [*][B]Перезагрузка[/B] — в mainline u-boot не работает (известная проблема); выключение/включение — работают
 [*]LibreELEC/Armbian не трогают Android в eMMC — откат возможен всегда
 [/LIST]
@@ -80,8 +80,8 @@
 [LIST]
 [*]redbox-atv-1.2-20261204.img — Android TV 1.2 (1594 МБ)
 [*]redbox-mini6-minimal-20261206.img.xz — Armbian minimal + Wi-Fi (359 МБ)
-[*]redbox-mini6-lxqt-20261205.img.xz — Armbian LXQt (910 МБ)
-[*]libreelec-redbox-mini6-20261205.img.xz — LibreELEC (168 МБ)
+[*]redbox-mini6-lxqt-20261206.img.xz — Armbian LXQt + Wi-Fi (782 МБ)
+[*]libreelec-redbox-mini6-20261206.img.xz — LibreELEC + Wi-Fi (167 МБ)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 
@@ -91,9 +91,10 @@
 [*][URL=https://yadi.sk/i/VYcWDXa_8qvYhQ]redbox-atv-1.2-20261204.img.sha256.txt[/URL] — контрольная сумма ATV
 [*][URL=https://yadi.sk/d/NCAsJW8kvRTFjg]redbox-mini6-minimal-20261206.img.xz[/URL] — 359 МБ (minimal/server + Wi-Fi XR819)
 [*][URL=https://yadi.sk/i/OMaA41jSA95CiQ]redbox-mini6-minimal-20261206.sha256[/URL] — контрольная сумма
-[*][URL=https://yadi.sk/i/IMkrSQYEv0nSEg]redbox-mini6-minimal-20261205.sha256[/URL] — контрольная сумма
-[*][URL=https://yadi.sk/d/RROnBGOA1qs_OA]redbox-mini6-lxqt-20261205.img.xz[/URL] — 910 МБ (LXQt + mpv)
-[*][URL=https://yadi.sk/d/-ULgdNNGHhKlfg]libreelec-redbox-mini6-20261205.img.xz[/URL] — 168 МБ (LibreELEC)
+[*][URL=https://yadi.sk/d/4IROjws2NIStnQ]redbox-mini6-lxqt-20261206.img.xz[/URL] — 782 МБ (LXQt + mpv + Wi-Fi XR819)
+[*][URL=https://yadi.sk/i/q-uXkQdkp5XzZw]redbox-mini6-lxqt-20261206.sha256[/URL] — контрольная сумма
+[*][URL=https://yadi.sk/d/h6gE8NF4GDqpVw]libreelec-redbox-mini6-20261206.img.xz[/URL] — 167 МБ (LibreELEC + Wi-Fi XR819)
+[*][URL=https://yadi.sk/i/ty26smxuZ3ZW5w]libreelec-redbox-mini6-20261206.sha256[/URL] — контрольная сумма
 [/LIST]
 
 [SIZE=4][B]Как записать[/B][/SIZE]

@@ -13,9 +13,9 @@
 
 | Образ | Что внутри | Размер (сжат.) |
 |---|---|---|
-| `redbox-mini6-minimal-*.img.xz` | Armbian 26.8, минимальный сервер, ядро 6.18.40 + **mpv с аппаратным декодированием** (v4l2-request) + **Wi-Fi XR819** (v1.3) | ~376 МБ |
-| `redbox-mini6-lxqt-*.img.xz` | То же + рабочий стол **LXQt** + Wi-Fi XR819 (v1.3) | ~820 МБ |
-| `libreelec-redbox-mini6-*.img.xz` | LibreELEC 12.95 (Kodi), устройство tanix-tx6 + Wi-Fi XR819 (v1.3) | ~175 МБ |
+| `redbox-mini6-minimal-*.img.xz` | Armbian 26.8, минимальный сервер, ядро 6.18.40 + **mpv с аппаратным декодированием** (v4l2-request) + **Wi-Fi XR819** (v1.3) | ~359 МБ |
+| `redbox-mini6-lxqt-*.img.xz` | То же + рабочий стол **LXQt** + Wi-Fi XR819 (v1.3) | ~782 МБ |
+| `libreelec-redbox-mini6-*.img.xz` | LibreELEC 12.95 (Kodi), устройство tanix-tx6 + Wi-Fi XR819 (v1.3) | ~167 МБ |
 | `redbox-atv-1.2-*.img` | **Android TV 9** (база LC-X6PRO-4Gddr-20190819) + **Magisk root** + **USB Bluetooth** (btusb.ko + libbt-vendor) + 30 раскладок пультов + Projectivy Launcher | ~1.6 ГБ |
 
 Android TV ставится в **eMMC** (через Phoenix USB Pro / LiveSuit на ПК с Windows),
@@ -29,9 +29,9 @@ LibreELEC — из [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreEL
 ## Откуда скачать
 
 **[Релиз v1.3 — Linux](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.3)**:
-- `redbox-mini6-minimal-20261206.img.xz` (376 МБ) + `.sha256` — минимальный сервер + **Wi-Fi XR819**, sha256 `be32ee80…ce17`
-- `redbox-mini6-lxqt-20261206.img.xz` (820 МБ) + `.sha256` — LXQt + mpv + **Wi-Fi XR819**, sha256 `84e079c3…1a7d`
-- `libreelec-redbox-mini6-20261206.img.xz` (175 МБ) + `.sha256` — LibreELEC (Kodi) + Wi-Fi, sha256 `ebb5651e…305b`
+- `redbox-mini6-minimal-20261206.img.xz` (359 МБ) + `.sha256` — минимальный сервер + **Wi-Fi XR819**, sha256 `be32ee80…ce17`
+- `redbox-mini6-lxqt-20261206.img.xz` (782 МБ) + `.sha256` — LXQt + mpv + **Wi-Fi XR819**, sha256 `84e079c3…1a7d`
+- `libreelec-redbox-mini6-20261206.img.xz` (167 МБ) + `.sha256` — LibreELEC (Kodi) + Wi-Fi, sha256 `ebb5651e…305b`
 
 Все три образа v1.3 = базы v1.2 + DTB с узлом XR819 (больше ничего не менялось).
 `mpv-v4l2req.tar.gz` (mpv с аппаратным декодированием отдельным архивом) — в [релизе v1.0](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.0).

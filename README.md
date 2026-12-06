@@ -13,13 +13,13 @@
 
 | Образ | Что внутри | Размер (сжат.) |
 |---|---|---|
-| `redbox-mini6-minimal-*.img.xz` | Armbian 26.8, минимальный сервер, ядро 6.18.40 + **mpv с аппаратным декодированием** (v4l2-request) | ~430 МБ |
-| `redbox-mini6-lxqt-*.img.xz` | То же + рабочий стол **LXQt** | ~910 МБ |
-| `libreelec-redbox-mini6-*.img.xz` | LibreELEC 12.95 (Kodi), устройство tanix-tx6 | ~180 МБ |
-| `redbox-atv-1.1-*.img` | **Android TV 9** (база Pendoo X6 Pro 2.1.19) + **Magisk root** + **USB Bluetooth** (btusb.ko + libbt-vendor) + 25 раскладок пультов + Projectivy Launcher | ~1 ГБ |
+| `redbox-mini6-minimal-*.img.xz` | Armbian 26.8, минимальный сервер, ядро 6.18.40 + **mpv с аппаратным декодированием** (v4l2-request) + **Wi-Fi XR819** (v1.3) | ~376 МБ |
+| `redbox-mini6-lxqt-*.img.xz` | То же + рабочий стол **LXQt** + Wi-Fi XR819 (v1.3) | ~820 МБ |
+| `libreelec-redbox-mini6-*.img.xz` | LibreELEC 12.95 (Kodi), устройство tanix-tx6 + Wi-Fi XR819 (v1.3) | ~175 МБ |
+| `redbox-atv-1.2-*.img` | **Android TV 9** (база LC-X6PRO-4Gddr-20190819) + **Magisk root** + **USB Bluetooth** (btusb.ko + libbt-vendor) + 30 раскладок пультов + Projectivy Launcher | ~1.6 ГБ |
 
 Android TV ставится в **eMMC** (через Phoenix USB Pro / LiveSuit на ПК с Windows),
-затирает штатную прошивку. Детали — в [релизе v1.1](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.1).
+затирает штатную прошивку. Детали — в [релизе v1.2](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.2).
 
 
 Armbian собирается из [armbian/build](https://github.com/armbian/build), тег `v26.8.0-trunk.424`,
@@ -28,19 +28,17 @@ LibreELEC — из [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreEL
 
 ## Откуда скачать
 
-**[Релиз v1.1 — Android TV](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.1)**:
-- `redbox-atv-1.1-20261203.img` (999 МБ) — Android TV 9 + Magisk root + USB BT, sha256 `a3c5ead8…b593`
-- `redbox-atv-1.1-20261203.img.sha256.txt`
-- `ProjectivyLauncher-4.74.apk`
+**[Релиз v1.3 — Linux](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.3)**:
+- `redbox-mini6-minimal-20261206.img.xz` (376 МБ) + `.sha256` — минимальный сервер + **Wi-Fi XR819**, sha256 `be32ee80…ce17`
+- `redbox-mini6-lxqt-20261206.img.xz` (820 МБ) + `.sha256` — LXQt + mpv + **Wi-Fi XR819**, sha256 `84e079c3…1a7d`
+- `libreelec-redbox-mini6-20261206.img.xz` (175 МБ) + `.sha256` — LibreELEC (Kodi) + Wi-Fi, sha256 `ebb5651e…305b`
 
-**[Релиз v1.0 — Linux](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.0)**:
-- `redbox-mini6-minimal-20261125.img.xz` (432 МБ) + `.sha256`
-- **`redbox-mini6-lxqt-20261127.img.xz` (946 МБ) — актуальный, с предустановленным mpv** (v4l2-request) + `.sha256`
-- `redbox-mini6-lxqt-20261124.img.xz` (909 МБ) — первая сборка, без предустановленного mpv + `.sha256`
-- `libreelec-redbox-mini6-20261124.img.xz` (176 МБ) + `.sha256`
-- `mpv-v4l2req.tar.gz` — mpv с аппаратным декодированием отдельным архивом (для ручной установки в любой Armbian: `tar xzf mpv-v4l2req.tar.gz -C /`)
+Все три образа v1.3 = базы v1.2 + DTB с узлом XR819 (больше ничего не менялось).
+`mpv-v4l2req.tar.gz` (mpv с аппаратным декодированием отдельным архивом) — в [релизе v1.0](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.0).
 
-Новые сборки прикладываются к этому же релизу (`--clobber` по имени).
+**[Релиз v1.2 — Android TV](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.2)**:
+- `redbox-atv-1.2-20261204.img` (1594 МБ) — Android TV 9 + Magisk root + USB BT, sha256 `a9d6ae3f…3a04`
+- `redbox-atv-1.2-20261204.img.sha256.txt`
 
 ## Запись на флешку
 
@@ -51,25 +49,23 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 
 (или Rufus/Etcher — для них `.xz` сначала нужно распаковать)
 
-**Android TV 1.1 (eMMC через USB):**
+**Android TV 1.2 (eMMC через USB):**
 
 1. ПК с Windows + **Phoenix USB Pro** (или LiveSuit) + драйверы Allwinner USB
 2. Выключить приставку → выбрать `.img` → **зажать Recovery/Reset** (утопленная кнопка) → подключить USB-кабель к ПК
-3. Прошивка ~2–3 мин; eMMC затирается полностью, откат — оригиналом Pendoo 2.1.19
-   (`ATV_PendooX6_2.1.19-original.img` в зеркалах: [MEGA](https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw) / [Яндекс.Диск](https://yadi.sk/d/QIc2IikOeLIFSQ))
+3. Прошивка ~2–3 мин; eMMC затирается полностью, откат — оригинальной заводской прошивкой вашей приставки тем же способом (сохраните её заранее)
 4. Первый старт — 5–10 минут (оптимизация приложений)
 
 ## Зеркала
 
-- **MEGA**: https://mega.nz/folder/V5NTnB7S#APK1YX1cHY5gTpEZRy-4Sw
-- **Яндекс.Диск**: https://yadi.sk/d/QIc2IikOeLIFSQ
+- **Яндекс.Диск**: https://yadi.sk/d/QIc2IikOeLIFSQ (папка целиком)
 
 ## Что работает
 
-- **Wi-Fi** XR819 — из ядра (`xradio`)
+- **Wi-Fi** XR819 — из ядра (`xradio`); в образах v1.3 добавлен узел SDIO-функции в DTB — `wlan0` появляется автоматически (STA/AP, 2.4 ГГц b/g/n)
 - **Bluetooth** — любой USB-донгл (`btusb`), в Armbian и LibreELEC работает «из коробки»; в Android TV — btusb.ko + libbt-vendor («Пульты и аксессуары»)
 - **Ethernet** (EMAC + AC200 ePHY) — во всех образах, включая Android TV (DTB i2c3 @ 0x10, pwm1 24 МГц)
-- **Видео/аудио** в LibreELEC — аппаратное (CedarX); в Armbian — **mpv + v4l2-request** (cedrus, `vo=gpu-next`) в minimal-образе
+- **Видео/аудио** в LibreELEC — аппаратное (CedarX); в Armbian — **mpv + v4l2-request** (cedrus, `vo=gpu-next`) в образах minimal и LXQt
 - **Android TV**: Leanback Launcher + Projectivy, ATV GMS, свежие CA-сертификаты, root (Magisk)
 
 ## Настройки после загрузки (Armbian)
@@ -92,9 +88,12 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 - `android/tools/` — сборщики ATV-образа (IMAGEWTY), Magisk-boot, sparse-утилиты
 - `android/cacerts-2026/` — 147 свежих CA-сертификатов
 - `reference/ir-keylayouts/` — 25 раскладок ИК-пультов
+- `wifi/xradio/` — BSP-снапшот драйвера XR819, прошивки и собранный `xradio_wlan.ko` (6.18.40-current-sunxi64)
+- `checksums/` — контрольные суммы опубликованных образов
 - `scripts/inject-dtb.sh` — внедрение DTB в готовый Armbian-образ
 - `scripts/inject-le-dtb.sh` — внедрение DTB в LibreELEC-образ
-- `.github/workflows/armbian.yml` — сборка всех трёх образов (cron-дозор каждые 2 ч: доводит до релиза недостающее, лишнее пропускает гейтом)
+- `.github/workflows/armbian.yml` — сборка в GitHub Actions (cron-дозор каждые 2 ч: доводит до релиза недостающее, лишнее пропускает гейтом)
+- `.github/workflows/minimal-yd*.yml`, `deliver-v13-le-lxqt.yml` — доставка готовых образов в релизы
 
 ## Как пересобрать
 

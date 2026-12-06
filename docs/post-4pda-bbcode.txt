@@ -29,8 +29,8 @@
 [SIZE=4][B]Состав релиза[/B][/SIZE]
 [LIST]
 [*][B]redbox-mini6-minimal-20261206.img.xz[/B] (359 МБ) — Armbian 26.8 минимальный сервер + [B]Wi-Fi XR819[/B] (v1.3)
-[*][B]redbox-mini6-lxqt-20261205.img.xz[/B] (910 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B] + mpv
-[*][B]libreelec-redbox-mini6-20261205.img.xz[/B] (168 МБ) — LibreELEC 12.95 (Kodi)
+[*][B]redbox-mini6-lxqt-20261206.img.xz[/B] (820 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B] + mpv + [B]Wi-Fi XR819[/B]
+[*][B]libreelec-redbox-mini6-20261206.img.xz[/B] (175 МБ) — LibreELEC 12.95 (Kodi) + [B]Wi-Fi XR819[/B]
 [*][B]redbox-atv-1.2-20261204.img[/B] (1594 МБ) — [B]Android TV 9[/B] + root + USB Bluetooth
 [*][B]mpv-v4l2req.tar.gz[/B] (18 МБ) — mpv с аппаратным декодированием отдельным архивом (для старых образов)
 [/LIST]
@@ -78,8 +78,8 @@
 [LIST]
 [*]redbox-atv-1.2-20261204.img — Android TV 1.2 (1594 МБ)
 [*]redbox-mini6-minimal-20261206.img.xz — Armbian minimal + Wi-Fi (359 МБ)
-[*]redbox-mini6-lxqt-20261205.img.xz — Armbian LXQt (910 МБ)
-[*]libreelec-redbox-mini6-20261205.img.xz — LibreELEC (168 МБ)
+[*]redbox-mini6-lxqt-20261206.img.xz — Armbian LXQt + Wi-Fi (820 МБ)
+[*]libreelec-redbox-mini6-20261206.img.xz — LibreELEC + Wi-Fi (175 МБ)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 
@@ -89,9 +89,10 @@
 [*][URL=https://yadi.sk/i/VYcWDXa_8qvYhQ]redbox-atv-1.2-20261204.img.sha256.txt[/URL] — контрольная сумма ATV
 [*][URL=https://yadi.sk/d/NCAsJW8kvRTFjg]redbox-mini6-minimal-20261206.img.xz[/URL] — 359 МБ (minimal/server + Wi-Fi XR819)
 [*][URL=https://yadi.sk/i/OMaA41jSA95CiQ]redbox-mini6-minimal-20261206.sha256[/URL] — контрольная сумма
-[*][URL=https://yadi.sk/i/IMkrSQYEv0nSEg]redbox-mini6-minimal-20261205.sha256[/URL] — контрольная сумма
-[*][URL=https://yadi.sk/d/RROnBGOA1qs_OA]redbox-mini6-lxqt-20261205.img.xz[/URL] — 910 МБ (LXQt + mpv)
-[*][URL=https://yadi.sk/d/-ULgdNNGHhKlfg]libreelec-redbox-mini6-20261205.img.xz[/URL] — 168 МБ (LibreELEC)
+[*][URL=https://yadi.sk/d/4IROjws2NIStnQ]redbox-mini6-lxqt-20261206.img.xz[/URL] — 820 МБ (LXQt + mpv + Wi-Fi XR819)
+[*][URL=https://yadi.sk/i/q-uXkQdkp5XzZw]redbox-mini6-lxqt-20261206.sha256[/URL] — контрольная сумма
+[*][URL=https://yadi.sk/d/h6gE8NF4GDqpVw]libreelec-redbox-mini6-20261206.img.xz[/URL] — 175 МБ (LibreELEC + Wi-Fi XR819)
+[*][URL=https://yadi.sk/i/ty26smxuZ3ZW5w]libreelec-redbox-mini6-20261206.sha256[/URL] — контрольная сумма
 [/LIST]
 
 [SIZE=4][B]Как записать[/B][/SIZE]

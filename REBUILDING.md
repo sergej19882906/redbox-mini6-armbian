@@ -32,7 +32,7 @@
 | 3 | **allwinner_imagewty.py** | [ChrisHughes/allwinner-image-tool, ветка main](https://raw.githubusercontent.com/ChrisHughes/allwinner-image-tool/main/allwinner_imagewty.py) | распаковка/сборка IMAGEWTY |
 | 4 | **awimg.py** | [well0nez/magcubic-root, ветка master](https://raw.githubusercontent.com/well0nez/magcubic-root/master/awimg.py) | замена разделов, пересчёт V-сумм |
 | 5 | **ProjectivyLauncher-4.74.apk** | зеркало: [папка Яндекс.Диска](https://yadi.sk/d/QIc2IikOeLIFSQ) | официальный дистрибутив автора; кладётся в `/system/app` |
-| 6 | (опц.) исходники BSP-ядра 4.9.118 | Allwinner BSP / форумы | нужны только для пересборки `btusb.ko`/`xradio_wlan.ko`; готовые `.ko` уже в репо (`android/btusb/`, `wifi/xradio/`) |
+| 6 | (опц.) исходники BSP-ядра **4.9.118** | [orangepi-xunlong/linux-orangepi, ветка `orange-pi-4.9-sun50iw6`](https://github.com/orangepi-xunlong/linux-orangepi/tree/orange-pi-4.9-sun50iw6) — Allwinner H6 BSP, SUBLEVEL=118 подтверждён по Makefile | нужны только для пересборки `btusb.ko` (ядро Pendoo/LC); `xradio_wlan.ko` собирается против mainline 6.18.40, готовые `.ko` уже в репо |
 
 Загрузка входов одним блоком:
 
@@ -47,6 +47,9 @@ curl -LO https://github.com/sergej19882906/redbox-mini6-armbian/raw/main/android
 # unzip Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip  → LC-X6PRO-4Gddr-20190819.img
 # echo "c710d2b0a0a19fe0e226ed7fbc95bc9f28dcdaddb1e669b10eec12db4ab4b959  LC-X6PRO-4Gddr-20190819.img" | sha256sum -c -
 # ProjectivyLauncher-4.74.apk — из той же папки Яндекс.Диска
+# (опц.) BSP-ядро 4.9.118 для btusb.ko:
+git clone -b orange-pi-4.9-sun50iw6 --single-branch https://github.com/orangepi-xunlong/linux-orangepi linux-4.9.118
+curl -LO https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/tarballs/aarch64--glibc--stable-2024.05-1.tar.xz
 ```
 
 ### Порядок сборки ATV 1.2
@@ -57,6 +60,13 @@ curl -LO https://github.com/sergej19882906/redbox-mini6-armbian/raw/main/android
 4. Собрать образ: `python3 assemble_lc.py` (REPL boot/system/vendor, пересчёт Vboot/Vsystem/Vvendor)
 5. Проверить: `python3 verify12.py` (image_size, 8 V-сумм, bootimg, sparse, идентичность 34 нетронутых записей)
 6. Итоговый sha256 зафиксировать в `checksums/`
+
+### Пересборка btusb.ko (опционально, BSP 4.9.118)
+
+`android/btusb/build.sh` против дерева из п.6: конфиг ядра — из Pendoo ATV 2.1.19
+(`CONFIG_BT_HCIBTUSB=m` подставляется скриптом), тулчейн — Bootlin `aarch64--glibc--stable-2024.05-1`
+(ссылка выше), host-пакеты `bc flex bison`. Верификация символов — по kallsyms работающего ядра
+приставки (vermagic `4.9.118 SMP preempt mod_unload modversions aarch64`). Детали — `android/btusb/README.md`.
 
 ### Что уже в репозитории (ничего докачивать не нужно)
 

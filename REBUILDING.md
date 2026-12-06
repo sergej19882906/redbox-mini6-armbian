@@ -5,13 +5,16 @@
 ## Linux (Armbian / LibreELEC) — всё в репозитории, внешних входов нет
 
 - **Armbian (minimal / LXQt)**: [armbian/build](https://github.com/armbian/build), тег `v26.8.0-trunk.424`,
-  `BOARD=tanix-tx6 BRANCH=current RELEASE=trixie KERNELBRANCH=tag:v6.18.40` — параметры в
+  `BOARD=tanix-tx6 BRANCH=current RELEASE=trixie KERNELBRANCH=tag:v6.18.40` — ядро mainline
+  [v6.18.40 (stable, kernel.org)](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tag/?h=v6.18.40)
+  (зеркало: [gregkh/linux, тег v6.18.40](https://github.com/gregkh/linux/tree/v6.18.40)) — параметры в
   [`.github/workflows/armbian.yml`](.github/workflows/armbian.yml). Свой DTB инъектируется после сборки
   (`scripts/inject-dtb.sh`, исходник `dts/sun50i-h6-redbox-mini6.dts`, сборка DTB — секция в [README](README.md)).
 - **LibreELEC**: [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreELEC.tv), тег `12.95.1`,
   устройство `tanix-tx6`; DTB — `scripts/inject-le-dtb.sh`.
 - **mpv с v4l2-request**: `scripts/build-mpv-v4l2req.sh` + патчи `patches/ffmpeg-v4l2request/`.
-- **Драйвер XR819**: снапшот BSP-драйвера, прошивки и собранный `xradio_wlan.ko` (6.18.40-current-sunxi64) — `wifi/xradio/`.
+- **Драйвер XR819**: снапшот BSP-драйвера, прошивки и собранный `xradio_wlan.ko` (6.18.40-current-sunxi64) — `wifi/xradio/`;
+  исходник — mainline-порт [fifteenhex/xradio @ 3ce657a](https://github.com/fifteenhex/xradio/tree/3ce657ae533e2213f6fda2297da1598fa11d7a03).
 - **Быстрая пересборка из готовых баз v1.2** (только замена DTB): `.github/workflows/deliver-v13-le-lxqt.yml`.
 
 Пересборка ядра Linux: добавить `KERNEL_CONFIGURE=yes` в параметрах запуска `armbian.yml`

@@ -52,7 +52,6 @@ jobs:
   images:
     name: Build minimal / lxqt / LibreELEC → ${{ github.event.inputs.tag || github.ref_name }}
     needs: prepare
-    timeout-minutes: 430
     uses: ./.github/workflows/armbian.yml
     with:
       release_tag: ${{ github.event.inputs.tag || github.ref_name }}

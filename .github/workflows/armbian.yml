@@ -3,6 +3,10 @@ name: Armbian + LibreELEC for Redbox Mini 6 (v1) # dispatch marker: 2026-11-27 1
 on:
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: 'Target release tag (e.g. v1.4); default v1.2'
+        required: false
+        default: 'v1.2'
       force_variant:
         description: 'Force rebuild variant (minimal / lxqt), bypasses gate'
         required: false

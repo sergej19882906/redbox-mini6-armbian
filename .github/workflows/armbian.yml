@@ -204,18 +204,6 @@ jobs:
           done
           ls -lh /tmp/redbox-mini6-${VARIANT}*
 
-      - name: Upload image artifact before attach
-        if: steps.gate.outputs.skip == 'no'
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: images-${{ matrix.id }}
-          path: |
-            /tmp/redbox-mini6-*.img.xz
-            /tmp/redbox-mini6-*.sha256
-          compression-level: 0
-          if-no-files-found: error
-
       - name: Attach directly to ${{ env.RELEASE_TAG }} (primary path, early)
         id: attach
         if: steps.gate.outputs.skip != 'yes'
@@ -231,6 +219,18 @@ jobs:
             echo "retry $i $(date -u +%T)"; sleep 30
           done
           [ "$ok" = "1" ] || { echo "::warning::direct attach failed - deliver job will retry from artifact"; }
+
+      - name: Upload image artifact before attach
+        if: steps.gate.outputs.skip == 'no'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: images-${{ matrix.id }}
+          path: |
+            /tmp/redbox-mini6-*.img.xz
+            /tmp/redbox-mini6-*.sha256
+          compression-level: 0
+          if-no-files-found: error
 
       - name: Save image to cache (attempt 1)
         id: imgsave
@@ -359,7 +359,8 @@ jobs:
           sudo docker image prune -af || true
           df -h /
 
-      - name: Build LibreELEC (H6 / tanix-tx6)
+      - name: Build LibreELEC (setup, clone, patches)
+        if: steps.gate.outputs.skip != 'yes'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -380,25 +381,61 @@ jobs:
               -i /tmp/le-build/packages/sysutils/v4l-utils/package.mk
           grep -E 'PKG_VERSION|PKG_SHA256' /tmp/le-build/packages/debug/libunwind/package.mk
           grep -E 'PKG_URL' /tmp/le-build/packages/wayland/mtdev/package.mk
+
+      - name: Pre-seed flaky LE sources (best-effort)
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          mkdir -p /tmp/le-build/sources
+          cd /tmp/le-build/sources
+          for u in \
+            "https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz" \
+            "https://www.nano-editor.org/dist/v9/nano-9.3.tar.xz" \
+            "https://code.videolan.org/videolan/libudfread/-/archive/1.2.0/libudfread-1.2.0.tar.gz"; do
+            f=$(basename "$u")
+            [ -s "$f" ] && { echo "already present: $f"; continue; }
+            curl -fsSL --retry 3 --connect-timeout 30 -o "$f" "$u" || echo "::warning::pre-seed failed: $u"
+          done
+          ls -lh
+
+      - name: Restore LibreELEC sources cache
+        if: steps.gate.outputs.skip != 'yes'
+        uses: actions/cache@v4
+        with:
+          path: /tmp/le-build/sources
+          key: le-sources-12.95.1-${{ github.run_id }}
+          restore-keys: le-sources-12.95.1-
+
+      - name: Build LibreELEC image (H6 / tanix-tx6)
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
           cd /tmp/le-build
           le_ok=no
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             if PROJECT=Allwinner DEVICE=H6 ARCH=aarch64 make image; then
               le_ok=yes
               break
             fi
-            if [ "$attempt" = "3" ]; then
-              echo "LibreELEC build failed after 3 attempts"
+            if [ "$attempt" = "5" ]; then
+              echo "LibreELEC build failed after 5 attempts"
               break
             fi
-            echo "LibreELEC build failed (attempt $attempt): source mirrors are flaky, resuming in 3 minutes..."
-            sleep 180
+            echo "LibreELEC build failed (attempt $attempt): source mirrors are flaky, resuming in 5 minutes..."
+            sleep 300
           done
           if [ "$le_ok" != "yes" ]; then
             echo "LibreELEC build failed"
             exit 1
           fi
           find target -maxdepth 1 -name '*.img*' | xargs ls -lh
+
+      - name: Save LibreELEC sources cache
+        if: steps.gate.outputs.skip != 'yes'
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/le-build/sources
+          key: le-sources-12.95.1-${{ github.run_id }}
 
       - name: Inject Redbox Mini 6 DTB
         if: steps.gate.outputs.skip != 'yes'

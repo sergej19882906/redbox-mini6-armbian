@@ -429,8 +429,7 @@ jobs:
           find target -maxdepth 1 -name '*.img*' | xargs ls -lh
 
       - name: Save LibreELEC sources cache
-        if: steps.gate.outputs.skip != 'yes'
-        if: always()
+        if: always() && steps.gate.outputs.skip != 'yes'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:

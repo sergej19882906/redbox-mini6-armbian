@@ -381,7 +381,23 @@ jobs:
           grep -E 'PKG_VERSION|PKG_SHA256' /tmp/le-build/packages/debug/libunwind/package.mk
           grep -E 'PKG_URL' /tmp/le-build/packages/wayland/mtdev/package.mk
           cd /tmp/le-build
-          PROJECT=Allwinner DEVICE=H6 ARCH=aarch64 make image
+          le_ok=no
+          for attempt in 1 2 3; do
+            if PROJECT=Allwinner DEVICE=H6 ARCH=aarch64 make image; then
+              le_ok=yes
+              break
+            fi
+            if [ "$attempt" = "3" ]; then
+              echo "LibreELEC build failed after 3 attempts"
+              break
+            fi
+            echo "LibreELEC build failed (attempt $attempt): source mirrors are flaky, resuming in 3 minutes..."
+            sleep 180
+          done
+          if [ "$le_ok" != "yes" ]; then
+            echo "LibreELEC build failed"
+            exit 1
+          fi
           find target -maxdepth 1 -name '*.img*' | xargs ls -lh
 
       - name: Inject Redbox Mini 6 DTB

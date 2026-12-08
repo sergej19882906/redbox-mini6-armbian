@@ -473,7 +473,9 @@ jobs:
         continue-on-error: true
         with:
           name: libreelec-redbox-mini6
-          path: /tmp/libreelec-redbox-mini6-*.img.xz
+          path: |
+            /tmp/libreelec-redbox-mini6-*.img.xz
+            /tmp/libreelec-redbox-mini6.sha256
           compression-level: 0
           if-no-files-found: error
 

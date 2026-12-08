@@ -212,12 +212,24 @@ jobs:
         run: |
           f=$(ls /tmp/redbox-mini6-${VARIANT}-*.img.xz 2>/dev/null | head -1)
           [ -n "$f" ] || { echo "no image to attach"; exit 0; }
+          base=$(basename "$f")
+          # chunked attach: parts of 100MB keep every individual upload short,
+          # so a flaky runner death loses at most one part instead of the whole image
+          pdir=/tmp/parts-${VARIANT}
+          rm -rf "$pdir"; mkdir -p "$pdir"
+          split -b 100M -d -a 2 "$f" "$pdir/${base}.part-"
+          ls -lh "$pdir"
           ok=0
-          for i in $(seq 1 4); do
-            timeout 600 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-              "$f" "/tmp/redbox-mini6-${VARIANT}.sha256" && { ok=1; break; }
-            echo "retry $i $(date -u +%T)"; sleep 30
+          for p in "$pdir"/*; do
+            up=0
+            for i in 1 2 3; do
+              timeout 300 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$p" && { up=1; break; }
+              echo "retry $i for $(basename "$p") $(date -u +%T)"; sleep 20
+            done
+            [ "$up" = "1" ] || { echo "::warning::part $(basename "$p") failed - deliver job will retry from artifact"; }
           done
+          timeout 300 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "/tmp/redbox-mini6-${VARIANT}.sha256" && ok=1 || echo "::warning::sha256 upload failed"
           [ "$ok" = "1" ] || { echo "::warning::direct attach failed - deliver job will retry from artifact"; }
 
       - name: Upload image artifact before attach

@@ -196,12 +196,19 @@ jobs:
           imgs=(/tmp/armbian-build/output/images/*.img)
           [ ${#imgs[@]} -ge 1 ] || { echo "::error::no .img found to compress"; df -h >> "$GITHUB_STEP_SUMMARY"; exit 1; }
           df -h /
+          free -h
           for f in "${imgs[@]}"; do
             out="/tmp/redbox-mini6-${VARIANT}-$(date +%Y%m%d).img.xz"
-            nice -n 5 xz -T0 -1 -c "$f" > "$out"
+            echo "compressing $(basename "$f") ($(du -h "$f" | cut -f1)) -> $(basename "$out")"
+            # single thread + hard timeout: xz -T0 has hung ~1h on some runners;
+            # a timeout turns an invisible hang into a fast, visible failure
+            timeout -k 30 1500 xz -T2 -1 -c "$f" > "$out" \
+              || { echo "::error::xz failed or timed out (exit $?)"; df -h /; exit 1; }
+            echo "compressed: $(du -h "$out" | cut -f1)"
             sha256sum "$out" | sed 's|  .*/|  |' | tee /tmp/redbox-mini6-${VARIANT}.sha256
-            rm -f "$f"
+            rm -f "$f" "$f".img 2>/dev/null || true
           done
+          df -h /
           ls -lh /tmp/redbox-mini6-${VARIANT}*
 
       - name: Attach directly to ${{ env.RELEASE_TAG }} (primary path, early)

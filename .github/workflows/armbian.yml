@@ -204,6 +204,29 @@ jobs:
           split -b 90M -d -a 2 "$f" "$pdir/${base}.part-"
           ls -lh "$pdir"
 
+      - name: Attach raw parts to release (backup channel)
+        if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REL_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id)
+          echo "release id: $REL_ID"
+          for p in /tmp/rawimg-${{ matrix.id }}/*; do
+            n=$(basename "$p")
+            up=0
+            for i in 1 2 3; do
+              code=$(curl -sS --max-time 240 -o /tmp/up-$n.json -w '%{http_code}' -X POST \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Content-Type: application/octet-stream" \
+                --data-binary @"$p" \
+                "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$REL_ID/assets?name=$n" || echo curl-fail)
+              if [ "$code" = "201" ]; then echo "attached: $n"; up=1; break; fi
+              echo "upload $n attempt $i -> HTTP $code"; sleep 15
+            done
+            [ "$up" = "1" ] || echo "::warning::part $n not attached"
+          done
+
       - name: Upload raw image parts artifact
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
         continue-on-error: true
@@ -213,21 +236,6 @@ jobs:
           path: /tmp/rawimg-${{ matrix.id }}/
           compression-level: 0
           if-no-files-found: error
-
-      - name: Attach raw parts to release (backup channel)
-        if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for p in /tmp/rawimg-${{ matrix.id }}/*; do
-            up=0
-            for i in 1 2 3; do
-              timeout 240 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$p" && { up=1; break; }
-              echo "retry $i for $(basename "$p")"; sleep 15
-            done
-            [ "$up" = "1" ] || echo "::warning::part $(basename "$p") not attached"
-          done
 
       - name: Compress
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'

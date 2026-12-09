@@ -48,7 +48,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 350
     strategy:
       fail-fast: false
@@ -56,8 +56,10 @@ jobs:
       matrix:
         include:
           - id: minimal
+            runner: ubuntu-latest
             args: "BOARD=tanix-tx6 BRANCH=current RELEASE=trixie BUILD_MINIMAL=yes BUILD_DESKTOP=no KERNELBRANCH=tag:v6.18.40 KERNEL_CONFIGURE=no"
           - id: lxqt
+            runner: ubuntu-22.04
             args: "BOARD=tanix-tx6 BRANCH=current RELEASE=trixie BUILD_MINIMAL=no BUILD_DESKTOP=yes DESKTOP_ENVIRONMENT=lxqt DESKTOP_TIER=minimal KERNELBRANCH=tag:v6.18.40 KERNEL_CONFIGURE=no"
     env:
       VARIANT: ${{ matrix.id }}
@@ -198,7 +200,7 @@ jobs:
           pdir=/tmp/rawimg-${{ matrix.id }}
           rm -rf "$pdir"; mkdir -p "$pdir"
           f="${imgs[0]}"
-          base="redbox-mini6-${VARIANT}-$(date +%Y%m%d).img"
+          base="redbox-mini6-${VARIANT}-$(date +%Y%m%d).rawimg"
           split -b 90M -d -a 2 "$f" "$pdir/${base}.part-"
           ls -lh "$pdir"
 
@@ -211,6 +213,21 @@ jobs:
           path: /tmp/rawimg-${{ matrix.id }}/
           compression-level: 0
           if-no-files-found: error
+
+      - name: Attach raw parts to release (backup channel)
+        if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for p in /tmp/rawimg-${{ matrix.id }}/*; do
+            up=0
+            for i in 1 2 3; do
+              timeout 240 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$p" && { up=1; break; }
+              echo "retry $i for $(basename "$p")"; sleep 15
+            done
+            [ "$up" = "1" ] || echo "::warning::part $(basename "$p") not attached"
+          done
 
       - name: Compress
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
@@ -541,7 +558,7 @@ jobs:
         id: gate
         run: |
           names=$(timeout 60 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
-          if echo "$names" | grep -q "${PREFIX}-.*img\.xz"; then
+          if echo "$names" | grep -qE "${PREFIX}-[0-9]{8}\.img\.xz([[:space:]]|$)"; then
             echo "asset ${PREFIX} already on ${RELEASE_TAG} - skip"
             echo "skip=yes" >> "$GITHUB_OUTPUT"
           else
@@ -551,19 +568,27 @@ jobs:
       - name: Attach to ${{ env.RELEASE_TAG }} release
         if: steps.gate.outputs.skip == 'no'
         run: |
+          mkdir -p /tmp/imgs /tmp/rawparts
           ls -lh /tmp/imgs || true
           # fallback: no compressed artifact -> rejoin raw parts and compress here (clean runner)
-          if [ -z "$(ls /tmp/imgs/${PREFIX}-*.img.xz 2>/dev/null || true)" ] && compgen -G "/tmp/rawparts/*.part-*" > /dev/null; then
-            echo "no .img.xz artifact - rejoining raw parts and compressing on this clean runner..."
-            first=$(ls /tmp/rawparts/*.part-00 | head -1)
-            base=$(basename "$first" | sed 's/\.part-00$//')
-            cat /tmp/rawparts/${base}.part-* > "/tmp/imgs/${base}"
-            df -h /
-            timeout -k 30 2400 xz -T2 -1 -c "/tmp/imgs/${base}" > "/tmp/imgs/${base}.xz" \
-              || { echo "::error::xz failed on clean runner"; exit 1; }
-            rm -f "/tmp/imgs/${base}"
-            sha256sum "/tmp/imgs/${base}.xz" | sed 's|  .*/|  |' > "/tmp/imgs/${PREFIX}.sha256"
-            ls -lh /tmp/imgs/
+          if [ -z "$(ls /tmp/imgs/${PREFIX}-*.img.xz 2>/dev/null || true)" ]; then
+            if ! compgen -G "/tmp/rawparts/*.part-*" > /dev/null; then
+              echo "no local raw parts - trying parts attached to the release..."
+              gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+                --pattern "${PREFIX}-*.rawimg.part-*" --dir /tmp/rawparts || true
+            fi
+            if compgen -G "/tmp/rawparts/*.part-*" > /dev/null; then
+              echo "rejoining raw parts and compressing on this clean runner..."
+              first=$(ls /tmp/rawparts/*.part-00 | head -1)
+              base=$(basename "$first" | sed 's/\.part-00$//')
+              cat /tmp/rawparts/${base}.part-* > "/tmp/imgs/${base}.img"
+              df -h /
+              timeout -k 30 2400 xz -T2 -1 -c "/tmp/imgs/${base}.img" > "/tmp/imgs/${base}.img.xz" \
+                || { echo "::error::xz failed on clean runner"; exit 1; }
+              rm -f "/tmp/imgs/${base}.img"
+              sha256sum "/tmp/imgs/${base}.img.xz" | sed 's|  .*/|  |' > "/tmp/imgs/${PREFIX}.sha256"
+              ls -lh /tmp/imgs/
+            fi
           fi
           f=$(ls /tmp/imgs/${PREFIX}-*.img.xz 2>/dev/null | head -1)
           [ -n "$f" ] || { echo "no image artifact for ${PREFIX}"; exit 1; }
@@ -573,6 +598,11 @@ jobs:
             echo "retry upload $i $(date -u +%T)"; sleep 30
           done
           [ "$ok" = "1" ] || { echo "upload failed after retries"; exit 1; }
+          # cleanup: remove rawimg parts from the release (they were only a handoff channel)
+          for id in $(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.name | test("rawimg\\.part-[0-9]+$")) | .id' 2>/dev/null); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" >/dev/null 2>&1 && echo "cleaned part asset $id" || true
+          done
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
 # ci: rerun minimal delivery (2026-12-05)

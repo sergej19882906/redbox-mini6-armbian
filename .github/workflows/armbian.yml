@@ -189,6 +189,29 @@ jobs:
             sudo bash scripts/install-mpv-hwdec.sh "$f"
           done
 
+      - name: Split raw image into parts (crash-resilient handoff)
+        if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
+        run: |
+          shopt -s nullglob
+          imgs=(/tmp/armbian-build/output/images/*.img)
+          [ ${#imgs[@]} -ge 1 ] || { echo "::error::no .img found to split"; exit 1; }
+          pdir=/tmp/rawimg-${{ matrix.id }}
+          rm -rf "$pdir"; mkdir -p "$pdir"
+          f="${imgs[0]}"
+          base="redbox-mini6-${VARIANT}-$(date +%Y%m%d).img"
+          split -b 90M -d -a 2 "$f" "$pdir/${base}.part-"
+          ls -lh "$pdir"
+
+      - name: Upload raw image parts artifact
+        if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.id }}
+          path: /tmp/rawimg-${{ matrix.id }}/
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Compress
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
         run: |
@@ -210,34 +233,6 @@ jobs:
           done
           df -h /
           ls -lh /tmp/redbox-mini6-${VARIANT}*
-
-      - name: Attach directly to ${{ env.RELEASE_TAG }} (primary path, early)
-        id: attach
-        if: steps.gate.outputs.skip != 'yes'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          f=$(ls /tmp/redbox-mini6-${VARIANT}-*.img.xz 2>/dev/null | head -1)
-          [ -n "$f" ] || { echo "no image to attach"; exit 0; }
-          base=$(basename "$f")
-          # chunked attach: parts of 100MB keep every individual upload short,
-          # so a flaky runner death loses at most one part instead of the whole image
-          pdir=/tmp/parts-${VARIANT}
-          rm -rf "$pdir"; mkdir -p "$pdir"
-          split -b 100M -d -a 2 "$f" "$pdir/${base}.part-"
-          ls -lh "$pdir"
-          ok=0
-          for p in "$pdir"/*; do
-            up=0
-            for i in 1 2 3; do
-              timeout 300 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$p" && { up=1; break; }
-              echo "retry $i for $(basename "$p") $(date -u +%T)"; sleep 20
-            done
-            [ "$up" = "1" ] || { echo "::warning::part $(basename "$p") failed - deliver job will retry from artifact"; }
-          done
-          timeout 300 gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            "/tmp/redbox-mini6-${VARIANT}.sha256" && ok=1 || echo "::warning::sha256 upload failed"
-          [ "$ok" = "1" ] || { echo "::warning::direct attach failed - deliver job will retry from artifact"; }
 
       - name: Upload image artifact before attach
         if: steps.gate.outputs.skip == 'no'
@@ -510,14 +505,17 @@ jobs:
           - id: minimal
             prefix: redbox-mini6-minimal
             artifact: images-minimal
+            raw: raw-minimal
           - id: lxqt
             prefix: redbox-mini6-lxqt
             artifact: images-lxqt
+            raw: raw-lxqt
           - id: le
             prefix: libreelec-redbox-mini6
             artifact: libreelec-redbox-mini6
+            raw: ''
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
       PREFIX: ${{ matrix.prefix }}
@@ -530,6 +528,14 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: /tmp/imgs
+
+      - name: Download raw image parts artifact (fallback source)
+        if: matrix.raw != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.raw }}
+          path: /tmp/rawparts
 
       - name: Gate (skip if asset already on the target release)
         id: gate
@@ -546,6 +552,19 @@ jobs:
         if: steps.gate.outputs.skip == 'no'
         run: |
           ls -lh /tmp/imgs || true
+          # fallback: no compressed artifact -> rejoin raw parts and compress here (clean runner)
+          if [ -z "$(ls /tmp/imgs/${PREFIX}-*.img.xz 2>/dev/null || true)" ] && compgen -G "/tmp/rawparts/*.part-*" > /dev/null; then
+            echo "no .img.xz artifact - rejoining raw parts and compressing on this clean runner..."
+            first=$(ls /tmp/rawparts/*.part-00 | head -1)
+            base=$(basename "$first" | sed 's/\.part-00$//')
+            cat /tmp/rawparts/${base}.part-* > "/tmp/imgs/${base}"
+            df -h /
+            timeout -k 30 2400 xz -T2 -1 -c "/tmp/imgs/${base}" > "/tmp/imgs/${base}.xz" \
+              || { echo "::error::xz failed on clean runner"; exit 1; }
+            rm -f "/tmp/imgs/${base}"
+            sha256sum "/tmp/imgs/${base}.xz" | sed 's|  .*/|  |' > "/tmp/imgs/${PREFIX}.sha256"
+            ls -lh /tmp/imgs/
+          fi
           f=$(ls /tmp/imgs/${PREFIX}-*.img.xz 2>/dev/null | head -1)
           [ -n "$f" ] || { echo "no image artifact for ${PREFIX}"; exit 1; }
           ok=0

@@ -54,6 +54,9 @@ echo ">> verify"
 mcopy -n "x:/$DTBNAME" "$WORK/check.dtb"
 cmp "$DTB" "$WORK/check.dtb" && echo "   DTB verified byte-for-byte"
 
+echo ">> zeroing free FAT clusters (reclaim bytes of deleted files, keeps .gz small)"
+python3 "$REPO_ROOT/scripts/zero-fat-free.py" "$IMG" "$OFFSET"
+
 echo ">> re-packing $OUT"
 gzip -6 -c "$IMG" > "$OUT"
 ls -lh "$OUT"

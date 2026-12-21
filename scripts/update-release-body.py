@@ -49,6 +49,12 @@ def main():
     row = f"| `{asset}` | {size_mb} | {desc} |"
     checksum = f"{sha}  {asset}"
 
+    # --- honest wording: our stock LE build has no xradio driver (Wi-Fi does not work)
+    body = body.replace(
+        "| `libreelec-redbox-mini6-20261207.img.xz` | 168 МБ | LibreELEC 12.95 (Kodi, устройство tanix-tx6) + **Wi-Fi XR819** |",
+        "| `libreelec-redbox-mini6-20261207.img.xz` | 168 МБ | LibreELEC 12.95 (Kodi, устройство tanix-tx6). Ethernet/CEC/ИК/USB — да; **Wi-Fi XR819 не работает** (в LE нет драйвера xradio) — LAN или USB-донгл |",
+    )
+
     # --- bullet in "Что нового" (insert before the "## Состав релиза" heading)
     bullet = f"- **Lakka 6.1 (RetroArch)** добавлен в релиз: RetroArch 1.22.2 на ядре 6.18.7, DTB Redbox Mini 6 (1 ГБ RAM), Ethernet/ИК/CEC + **Wi-Fi XR819** (модуль собран под ядро Lakka и встроен в SYSTEM)."
     if "## Состав релиза" in body and bullet not in body:

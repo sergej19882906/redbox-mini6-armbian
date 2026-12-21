@@ -42,7 +42,8 @@ echo ">> SYSTEM superblock info:"
 unsquashfs -s "$WORK/SYSTEM" | sed 's/^/   /'
 COMP=$(unsquashfs -s "$WORK/SYSTEM" | awk '/[Cc]ompression/{print $NF}' | head -1)
 BSIZE=$(unsquashfs -s "$WORK/SYSTEM" | awk '/[Bb]lock size/{print $NF}' | head -1)
-echo "   SYSTEM squashfs: compression=$COMP block_size=$BSIZE"
+CLEVEL=$(unsquashfs -s "$WORK/SYSTEM" | awk '/compression-level/{print $NF}' | head -1)
+echo "   SYSTEM squashfs: compression=$COMP block_size=$BSIZE level=$CLEVEL"
 [ -n "$COMP" ] || { echo "cannot detect squashfs compression" >&2; exit 1; }
 unsquashfs -n -d "$WORK/sys" "$WORK/SYSTEM" | tail -2
 
@@ -50,7 +51,7 @@ unsquashfs -n -d "$WORK/sys" "$WORK/SYSTEM" | tail -2
 # (/usr/lib/kernel-overlays/base/lib/modules/<ver>); plain distros use
 # /usr/lib/modules/<ver>. Discover via modules.dep so both layouts work.
 MODBASE=$(find "$WORK/sys/usr" -type f \( -name modules.dep -o -name modules.order \) \
-           -printf '%h\n' | head -1)
+           -printf '%h\n' -quit)
 [ -n "$MODBASE" ] || { echo "cannot locate kernel modules in SYSTEM" >&2; exit 1; }
 echo "   modules dir: ${MODBASE#"$WORK/sys"}"
 KVER=$(basename "$MODBASE")
@@ -58,7 +59,7 @@ echo "   kernel version in SYSTEM: $KVER"
 DEPBASE=$(dirname "$(dirname "$MODBASE")")   # depmod -b expects .../lib above modules
 
 # reference module vermagic (must match exactly what we build)
-REFMOD=$(find "$MODBASE" -name '*.ko' | head -1)
+REFMOD=$(find "$MODBASE" -name '*.ko' -print -quit)
 [ -n "$REFMOD" ] || { echo "no reference module found in SYSTEM" >&2; exit 1; }
 REFVER=$(modinfo -F vermagic "$REFMOD")
 echo "   reference vermagic: $REFVER"
@@ -122,8 +123,9 @@ else
 fi
 
 # ---- 5. repack SYSTEM and patch the image ----------------------------------
-echo ">> repacking SYSTEM ($COMP, block $BSIZE)"
+echo ">> repacking SYSTEM ($COMP, block $BSIZE, level ${CLEVEL:-default})"
 mksquashfs "$WORK/sys" "$WORK/SYSTEM.new" -comp "$COMP" -b "$BSIZE" \
+  ${CLEVEL:+-Xcompression-level "$CLEVEL"} \
   -noappend -all-root -no-xattrs -info > /dev/null
 NEWMD5=$(md5sum "$WORK/SYSTEM.new" | awk '{print $1}')
 echo "   new SYSTEM: $(stat -c '%s' "$WORK/SYSTEM.new") bytes, md5 $NEWMD5"

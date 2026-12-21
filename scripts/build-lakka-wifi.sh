@@ -56,7 +56,10 @@ MODBASE=$(find "$WORK/sys/usr" -type f \( -name modules.dep -o -name modules.ord
 echo "   modules dir: ${MODBASE#"$WORK/sys"}"
 KVER=$(basename "$MODBASE")
 echo "   kernel version in SYSTEM: $KVER"
-DEPBASE=$(dirname "$(dirname "$MODBASE")")   # depmod -b expects .../lib above modules
+# MODBASE points at .../lib/modules/$KVER: LIBDIR is .../lib (firmware lives there),
+# DEPBASE is what depmod -b wants (it appends lib/modules/$KVER itself)
+LIBDIR=$(dirname "$(dirname "$MODBASE")")
+DEPBASE=$(dirname "$LIBDIR")
 
 # reference module vermagic (must match exactly what we build)
 REFMOD=$(find "$MODBASE" -name '*.ko' -print -quit)
@@ -111,7 +114,7 @@ echo "   vermagic matches - OK"
 
 # ---- 4. install module + firmware -----------------------------------------
 MODDIR="$MODBASE/kernel/drivers/net/wireless/xradio"
-FIRMDIR="$DEPBASE/firmware/xr819"
+FIRMDIR="$LIBDIR/firmware/xr819"
 mkdir -p "$MODDIR" "$FIRMDIR"
 cp "$KO" "$MODDIR/xradio_wlan.ko"
 cp "$REPO_ROOT"/wifi/xradio/firmware/{fw,boot,sdd}_xr819.bin "$FIRMDIR"/

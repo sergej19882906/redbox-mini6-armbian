@@ -69,7 +69,7 @@ jobs:
           bash scripts/make-lakka.sh /tmp/lakka-tx6.img.gz /tmp/redbox-mini6-lakka.img.gz
           DATE=$(date -u +%Y%m%d)
           mv /tmp/redbox-mini6-lakka.img.gz "redbox-mini6-lakka-$DATE.img.gz"
-          mv /tmp/redbox-mini6-lakka.img.gz.sha256 "redbox-mini6-lakka-$DATE.img.gz.sha256"
+          sha256sum "redbox-mini6-lakka-$DATE.img.gz" > "redbox-mini6-lakka-$DATE.img.gz.sha256"
           sha256sum -c "redbox-mini6-lakka-$DATE.img.gz.sha256"
           echo "ASSET=redbox-mini6-lakka-$DATE.img.gz" >> "$GITHUB_ENV"
           echo "SHAFILE=redbox-mini6-lakka-$DATE.img.gz.sha256" >> "$GITHUB_ENV"

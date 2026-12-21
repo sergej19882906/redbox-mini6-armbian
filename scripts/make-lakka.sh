@@ -15,9 +15,17 @@ trap 'rm -rf "$WORK"' EXIT
 command -v mcopy >/dev/null || { echo "mtools is required (apt-get install mtools)" >&2; exit 1; }
 [ -f "$DTB" ] || { echo "DTB not found: $DTB" >&2; exit 1; }
 
-echo ">> gunzipping $IMG_GZ"
-gunzip -kf "$IMG_GZ"
-IMG="${IMG_GZ%.gz}"
+echo ">> preparing image"
+case "$IMG_GZ" in
+  *.gz)
+    gunzip -kf "$IMG_GZ"
+    IMG="${IMG_GZ%.gz}"
+    ;;
+  *)
+    echo "   input is not .gz - using as is (already decompressed)"
+    IMG="$IMG_GZ"
+    ;;
+esac
 
 # first partition (FAT boot) offset
 OFFSET=$(python3 - "$IMG" <<'EOF'

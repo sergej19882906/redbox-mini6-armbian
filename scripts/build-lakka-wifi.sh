@@ -1,0 +1,133 @@
+#!/bin/bash
+# Patch the Lakka (LibreELEC) image so XR819 Wi-Fi works on Redbox Mini 6 (v1):
+#   1. extract SYSTEM (squashfs) from the boot FAT partition
+#   2. build the xradio_wlan.ko module against the exact Lakka kernel version
+#   3. install module + XR819 firmware into the rootfs, run depmod
+#   4. repack SYSTEM (same compression), replace it in the boot FAT,
+#      and update /SYSTEM.MD5 (format: "<md5>  target/SYSTEM")
+# The image is patched in place (the .img file, not the .img.gz).
+# Requires: mtools squashfs-tools gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
+# Usage: build-lakka-wifi.sh /path/to/Lakka-H6.aarch64-*.img
+set -euo pipefail
+
+IMG="$1"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+XR819_COMMIT="3ce657ae533e2213f6fda2297da1598fa11d7a03"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+command -v mcopy >/dev/null || { echo "mtools is required" >&2; exit 1; }
+command -v unsquashfs >/dev/null || { echo "squashfs-tools is required" >&2; exit 1; }
+command -v aarch64-linux-gnu-gcc >/dev/null || { echo "gcc-aarch64-linux-gnu is required" >&2; exit 1; }
+
+# ---- boot FAT partition ----------------------------------------------------
+OFFSET=$(python3 - "$IMG" <<'EOF'
+import struct, sys
+mbr = open(sys.argv[1], "rb").read(512)
+for i in range(4):
+    e = mbr[446+16*i:446+16*(i+1)]
+    if e[4] in (0x01, 0x04, 0x06, 0x0b, 0x0c, 0x0e):
+        print(struct.unpack("<I", e[8:12])[0] * 512)
+        break
+EOF
+)
+[ -n "$OFFSET" ] || { echo "no FAT partition found in $IMG" >&2; exit 1; }
+export MTOOLSRC="$WORK/mtoolsrc"
+printf 'drive x: file="%s" offset=%s\n' "$IMG" "$OFFSET" > "$MTOOLSRC"
+
+# ---- 1. extract SYSTEM -----------------------------------------------------
+echo ">> extracting SYSTEM from boot FAT"
+mcopy -n "x:/SYSTEM" "$WORK/SYSTEM"
+COMP=$(unsquashfs -s "$WORK/SYSTEM" | awk '/^Compression/{print $3}')
+BSIZE=$(unsquashfs -s "$WORK/SYSTEM" | awk '/^Block size/{print $4}')
+echo "   SYSTEM squashfs: compression=$COMP block_size=$BSIZE"
+unsquashfs -n -d "$WORK/sys" "$WORK/SYSTEM" > /dev/null
+
+KVER=$(find "$WORK/sys/usr/lib/modules" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -printf '%f\n' | head -1)
+[ -n "$KVER" ] || { echo "cannot detect kernel version in SYSTEM" >&2; exit 1; }
+echo "   kernel version in SYSTEM: $KVER"
+
+# reference module vermagic (must match exactly what we build)
+REFMOD=$(find "$WORK/sys/usr/lib/modules/$KVER" -name '*.ko' | head -1)
+[ -n "$REFMOD" ] || { echo "no reference module found in SYSTEM" >&2; exit 1; }
+REFVER=$(modinfo -F vermagic "$REFMOD")
+echo "   reference vermagic: $REFVER"
+
+# ---- 2. kernel tree --------------------------------------------------------
+KBASE="${KVER%%-*}"
+KURL="https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$KBASE.tar.xz"
+echo ">> downloading kernel source $KURL"
+mkdir -p "$WORK/ksrc"
+curl -fL --retry 3 --connect-timeout 30 -o "$WORK/linux.tar.xz" "$KURL"
+tar -xf "$WORK/linux.tar.xz" -C "$WORK/ksrc"
+KSRC=$(find "$WORK/ksrc" -mindepth 1 -maxdepth 1 -type d | head -1)
+cd "$KSRC"
+
+cp "$REPO_ROOT/scripts/lakka-kernel.conf" .config
+echo "   using committed Lakka Allwinner kernel config (scripts/lakka-kernel.conf)"
+# make the kernel release match $KVER exactly (LOCALVERSION_AUTO would add a suffix)
+sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=""/' .config
+sed -i 's/^CONFIG_LOCALVERSION_AUTO=.*/# CONFIG_LOCALVERSION_AUTO is not set/' .config
+if [ "$KVER" != "$KBASE" ]; then
+  echo "CONFIG_LOCALVERSION=\"${KVER#"$KBASE"}\"" >> .config
+fi
+
+echo ">> preparing kernel (olddefconfig/prepare/modules_prepare)"
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- prepare
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- scripts
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- scripts/module.lds
+
+# ---- 3. xradio module ------------------------------------------------------
+echo ">> cloning fifteenhex/xradio @ $XR819_COMMIT"
+git clone -q https://github.com/fifteenhex/xradio "$WORK/xradio-src"
+git -C "$WORK/xradio-src" checkout -q "$XR819_COMMIT"
+B="$WORK/xradio-build"
+mkdir -p "$B"
+cp "$WORK/xradio-src"/*.c "$WORK/xradio-src"/*.h "$WORK/xradio-src"/Makefile "$B"/
+make -C "$KSRC" M="$B" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KBUILD_MODPOST_WARN=1 modules
+KO="$B/xradio_wlan.ko"
+[ -f "$KO" ] || { echo "module build produced no xradio_wlan.ko" >&2; exit 1; }
+
+OURS=$(modinfo -F vermagic "$KO")
+echo "   built vermagic:     $OURS"
+if [ "$OURS" != "$REFVER" ]; then
+  echo "FATAL: vermagic mismatch - built '$OURS' != system '$REFVER'" >&2
+  exit 1
+fi
+echo "   vermagic matches - OK"
+
+# ---- 4. install module + firmware -----------------------------------------
+MODDIR="$WORK/sys/usr/lib/modules/$KVER/kernel/drivers/net/wireless/xradio"
+FIRMDIR="$WORK/sys/usr/lib/firmware/xr819"
+mkdir -p "$MODDIR" "$FIRMDIR"
+cp "$KO" "$MODDIR/xradio_wlan.ko"
+cp "$REPO_ROOT"/wifi/xradio/firmware/{fw,boot,sdd}_xr819.bin "$FIRMDIR"/
+depmod -b "$WORK/sys" "$KVER"
+if grep -q '^alias sdio:' "$WORK/sys/usr/lib/modules/$KVER/modules.alias"; then
+  echo "   sdio alias present in modules.alias"
+else
+  echo "WARNING: no sdio alias in modules.alias" >&2
+fi
+
+# ---- 5. repack SYSTEM and patch the image ----------------------------------
+echo ">> repacking SYSTEM ($COMP, block $BSIZE)"
+mksquashfs "$WORK/sys" "$WORK/SYSTEM.new" -comp "$COMP" -b "$BSIZE" \
+  -noappend -all-root -no-xattrs -info > /dev/null
+NEWMD5=$(md5sum "$WORK/SYSTEM.new" | awk '{print $1}')
+echo "   new SYSTEM: $(stat -c '%s' "$WORK/SYSTEM.new") bytes, md5 $NEWMD5"
+
+echo ">> replacing SYSTEM and SYSTEM.MD5 in boot FAT"
+mdel "x:/SYSTEM"         2>/dev/null || true
+mdel "x:/SYSTEM.MD5"      2>/dev/null || true
+mcopy -n "$WORK/SYSTEM.new" x:/SYSTEM
+printf '%s  target/SYSTEM\n' "$NEWMD5" > "$WORK/SYSTEM.MD5"
+mcopy -n "$WORK/SYSTEM.MD5" x:/SYSTEM.MD5
+
+echo ">> verify"
+mcopy -n "x:/SYSTEM.MD5" "$WORK/check.md5"
+grep -q "$NEWMD5" "$WORK/check.md5" && echo "   SYSTEM.MD5 verified on image"
+mcopy -n "x:/SYSTEM" "$WORK/check.system"
+cmp "$WORK/SYSTEM.new" "$WORK/check.system" && echo "   SYSTEM verified byte-for-byte"
+echo "OK: XR819 module + firmware are inside the image"

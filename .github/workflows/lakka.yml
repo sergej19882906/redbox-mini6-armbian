@@ -11,6 +11,10 @@ on:
         description: "Official Lakka Tanix TX6 image URL"
         required: false
         default: "https://le.builds.lakka.tv/H6.aarch64/Lakka-H6.aarch64-6.1-tanix-tx6.img.gz"
+      force:
+        description: "Rebuild and replace even if a Lakka asset exists"
+        required: false
+        default: "no"
   push:
     branches: [main]
 
@@ -23,7 +27,7 @@ jobs:
       github.event_name == 'workflow_dispatch'
       || contains(github.event.head_commit.message, 'LAKKA:')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.4' }}
       LAKKA_URL: ${{ github.event.inputs.lakka_url || inputs.lakka_url || 'https://le.builds.lakka.tv/H6.aarch64/Lakka-H6.aarch64-6.1-tanix-tx6.img.gz' }}
@@ -36,6 +40,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          FORCE="${{ inputs.force || 'no' }}"
+          if [ "${{ github.event_name }}" = "push" ] || [ "$FORCE" = "yes" ]; then
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+            echo "Build forced (push trigger or force=yes)"
+            exit 0
+          fi
           names=$(timeout 60 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
           if echo "$names" | grep -q "redbox-mini6-lakka-"; then
             echo "skip=yes" >> "$GITHUB_OUTPUT"
@@ -50,9 +60,16 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
                       /usr/local/.ghc /usr/local/share/boost /usr/lib/jvm \
-                      /opt/hostedtoolcache/CodeQL
+                      /opt/hostedtoolcache/CodeQL /usr/share/swift
           sudo docker image prune -af || true
           df -h /
+
+      - name: Install build tools
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mtools squashfs-tools \
+            gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
 
       - name: Download official Lakka TX6 image
         if: steps.gate.outputs.skip != 'yes'
@@ -61,12 +78,18 @@ jobs:
           curl -fL --retry 3 --connect-timeout 30 -o lakka-tx6.img.gz "$LAKKA_URL"
           ls -lh lakka-tx6.img.gz
 
+      - name: Build XR819 Wi-Fi module and patch SYSTEM
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          gunzip -kf /tmp/lakka-tx6.img.gz
+          chmod +x scripts/build-lakka-wifi.sh
+          bash scripts/build-lakka-wifi.sh /tmp/lakka-tx6.img
+
       - name: Inject Redbox Mini 6 DTB and repack
         if: steps.gate.outputs.skip != 'yes'
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq mtools
           chmod +x scripts/make-lakka.sh
-          bash scripts/make-lakka.sh /tmp/lakka-tx6.img.gz /tmp/redbox-mini6-lakka.img.gz
+          bash scripts/make-lakka.sh /tmp/lakka-tx6.img /tmp/redbox-mini6-lakka.img.gz
           DATE=$(date -u +%Y%m%d)
           mv /tmp/redbox-mini6-lakka.img.gz "redbox-mini6-lakka-$DATE.img.gz"
           sha256sum "redbox-mini6-lakka-$DATE.img.gz" > "redbox-mini6-lakka-$DATE.img.gz.sha256"
@@ -81,5 +104,19 @@ jobs:
         run: |
           gh release upload "$RELEASE_TAG" "$ASSET" "$SHAFILE" \
             --repo "$GITHUB_REPOSITORY" --clobber
+          # delete any older Lakka assets (different date in the name)
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+              --jq ".assets[] | select(.name != \"$ASSET\") | select(.name | test(\"^redbox-mini6-lakka-\")) | .id"); do
+            echo "deleting stale asset id $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+          done
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --json assets --jq '.assets[] | "\(.name)\t\(.size)"'
+
+      - name: Update release body (Lakka row + checksums)
+        if: steps.gate.outputs.skip != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/update-release-body.py "$RELEASE_TAG" \
+            "$ASSET" "$(awk '{print $1}' "$SHAFILE")"

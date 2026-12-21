@@ -25,7 +25,7 @@
 [*][B]redbox-mini6-lxqt-20261210.img.xz[/B] (920 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B] + mpv + Wi-Fi XR819
 [*][B]libreelec-redbox-mini6-20261207.img.xz[/B] (168 МБ) — LibreELEC 12.95 (Kodi) + Wi-Fi XR819
 [*][B]redbox-atv-1.2-20261208.img.xz[/B] (800 МБ) — [B]Android TV 9[/B] + root + USB Bluetooth (перед прошивкой: [B]xz -d[/B])
-[*][B]redbox-mini6-lakka-20261221.img.gz[/B] (903 МБ) — [B]Lakka 6.1 (RetroArch)[/B]: официальный образ Tanix TX6 + наш DTB (1 ГБ RAM, Ethernet AC200, ИК). Бонус-вариант «ретро-консоль»: полная скорость PSX/SNES/Mega Drive, Dreamcast/N64 — на грани. [COLOR=red]Wi-Fi XR819 в Lakka не работает[/COLOR] (в ядре Lakka нет драйвера xradio) — LAN или USB-донгл. Записывается как есть: gunzip → dd (или Rufus/Etcher понимают .gz)
+[*][B]redbox-mini6-lakka-20261221.img.gz[/B] (903 МБ) — [B]Lakka 6.1 (RetroArch)[/B]: официальный образ Tanix TX6 + наш DTB (1 ГБ RAM, Ethernet AC200, ИК). Бонус-вариант «ретро-консоль»: полная скорость PSX/SNES/Mega Drive, Dreamcast/N64 — на грани. [B]Wi-Fi XR819 встроен[/B]: драйвер xradio собран под ядро Lakka 6.18.7 и добавлен в SYSTEM, прошивки в /usr/lib/firmware/xr819 (проверьте на железе: wlan0 должен появиться). Записывается как есть: gunzip → dd (или Rufus/Etcher понимают .gz)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 

@@ -99,3 +99,17 @@ XR819 по качеству firmware заметно уступает совре�
 
 [fifteenhex/xradio]: https://github.com/fifteenhex/xradio
 [7noemo/xradio-openwrt]: https://github.com/7noemo/xradio-openwrt
+
+## Сборка под Lakka 6.1 (ядро 6.18.7)
+
+Модуль `xradio_wlan.ko` в этом каталоге собран под Armbian (6.18.40-current-sunxi64) —
+в Lakka **не загрузится** (не совпадёт vermagic). Сборка под Lakka автоматизирована:
+
+- `scripts/lakka-kernel.conf` — эталонный конфиг ядра, извлечён из `CONFIG_IKCONFIG`
+  работающего ядра 6.18.7 официального TX6-образа (CFG80211/MAC80211 = модули,
+  MODVERSIONS и MODULE_SIG выключены);
+- `scripts/build-lakka-wifi.sh` — полный конвейер: распаковка SYSTEM из boot-FAT,
+  сборка ядра 6.18.7 (kernel.org) + модуля fifteenhex/xradio, сверка vermagic с
+  модулями из SYSTEM, установка модуля и прошивок, depmod, пересборка squashfs
+  (zstd, block 1M), замена SYSTEM и SYSTEM.MD5 в образе;
+- CI: `.github/workflows/lakka.yml` (шаг «Build XR819 Wi-Fi module and patch SYSTEM»).

@@ -24,12 +24,14 @@
 [*][B]redbox-mini6-lxqt-20261210.img.xz[/B] (920 МБ) — Armbian 26.8 + рабочий стол [B]LXQt[/B] + mpv + Wi-Fi XR819
 [*][B]libreelec-redbox-mini6-20261207.img.xz[/B] (168 МБ) — LibreELEC 12.95 (Kodi) + Wi-Fi XR819
 [*][B]redbox-atv-1.2-20261208.img.xz[/B] (800 МБ) — [B]Android TV 9[/B] + root + USB Bluetooth (перед прошивкой: [B]xz -d[/B])
+[*][B]redbox-mini6-lakka-20261221.img.gz[/B] (903 МБ) — [B]Lakka 6.1 (RetroArch)[/B]: официальный образ Tanix TX6 + наш DTB (1 ГБ RAM, Ethernet AC200, ИК). Бонус-вариант «ретро-консоль»: полная скорость PSX/SNES/Mega Drive, Dreamcast/N64 — на грани. [COLOR=red]Wi-Fi XR819 в Lakka не работает[/COLOR] (в ядре Lakka нет драйвера xradio) — LAN или USB-донгл. Записывается как есть: gunzip → dd (или Rufus/Etcher понимают .gz)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 
 [SIZE=4][B]Контрольные суммы[/B][/SIZE]
 [LIST]
 [*]minimal: [B]827abf38e6e030f35fd3293bbcf1dc2d52190ffea0e1cf8bcab5620693c4197c[/B]
+[*]Lakka 6.1 (.img.gz): [B]3f705f6f34a0a8f1a74a4795c4bee5b181b9854f06ab72bded3c426c7667ed5b[/B]
 [*]lxqt: [B]eb1b15a147c6199ce220efbec0516c366437d83588a5b4d56d50441d207d0c02[/B]
 [*]LibreELEC: [B]d4e4743d4bc861ac2c5fe99a4e619111e63b1d7f52c1a55edc2f83549a4d69a2[/B]
 [*]Android TV 1.2 (.img.xz): [B]4ee39547a0fdc9e2ff05f9e61bb8e45cc57f9a3c500cad88f80e6f4454cd7235[/B]

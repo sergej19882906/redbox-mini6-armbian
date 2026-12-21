@@ -17,6 +17,7 @@
 | `redbox-mini6-lxqt-*.img.xz` | То же + рабочий стол **LXQt** + Wi-Fi XR819 (v1.4, reboot-фикс) | ~920 МБ |
 | `libreelec-redbox-mini6-*.img.xz` | LibreELEC 12.95 (Kodi), устройство tanix-tx6 + Wi-Fi XR819 (v1.4) | ~168 МБ |
 | `redbox-atv-1.2-*.img.xz` | **Android TV 9** (база LC-X6PRO-4Gddr-20190819) + **Magisk root** + **USB Bluetooth** (btusb.ko + libbt-vendor) + 30 раскладок пультов + Projectivy Launcher (распаковать `xz -d` перед прошивкой) | ~800 МБ |
+| `redbox-mini6-lakka-*.img.gz` | **Lakka 6.1** (RetroArch, ретро-консоль): официальный образ Tanix TX6 + наш DTB (1 ГБ RAM, Ethernet AC200, ИК). **Wi-Fi XR819 не работает** — в ядре Lakka нет драйвера xradio (LAN или USB-донгл). Записывать как есть (.gz → gunzip или Rufus) | ~903 МБ |
 
 Android TV ставится в **eMMC** (через Phoenix USB Pro / LiveSuit на ПК с Windows),
 затирает штатную прошивку. Детали — в [релизе v1.2](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.2).
@@ -33,6 +34,7 @@ LibreELEC — из [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreEL
 - `redbox-mini6-lxqt-20261210.img.xz` (920 МБ) + `.sha256` — LXQt + mpv + **Wi-Fi XR819**, sha256 `eb1b15a1…c02`
 - `libreelec-redbox-mini6-20261207.img.xz` (168 МБ) + `.sha256` — LibreELEC (Kodi) + Wi-Fi, sha256 `d4e4743d…9a2`
 - `redbox-atv-1.2-20261208.img.xz` (800 МБ) + `.sha256` — Android TV 9 (распаковать перед прошивкой), sha256 `4ee39547…235`
+- `redbox-mini6-lakka-20261221.img.gz` (903 МБ) + `.sha256` — **Lakka 6.1 (RetroArch)**: официальный TX6-образ + DTB Redbox (1 ГБ RAM, Ethernet, ИК); Wi-Fi XR819 не работает (нет драйвера в ядре Lakka), sha256 `3f705f6f…d5b`
 
 Главное в v1.4: **исправлена перезагрузка** — драйвер Ethernet `dwmac-sun8i` собран модулем (`CONFIG_DWMAC_SUN8I=m`)
 и выгружается перед reboot (в v1.3 перезагрузка не работала). Все Linux-образы = базы v1.3 + reboot-фикс.

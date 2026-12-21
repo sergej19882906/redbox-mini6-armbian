@@ -124,7 +124,7 @@ jobs:
             sha256sum -c "$ASSET.sha256"
             echo "ASSET=$ASSET" >> "$GITHUB_ENV"
             echo "SHAFILE=$ASSET.sha256" >> "$GITHUB_ENV"
-            gh release upload "$RELEASE_TAG" "$SHAFILE" \
+            gh release upload "$RELEASE_TAG" "$ASSET.sha256" \
               --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi

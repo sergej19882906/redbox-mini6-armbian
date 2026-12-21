@@ -38,17 +38,27 @@ printf 'drive x: file="%s" offset=%s\n' "$IMG" "$OFFSET" > "$MTOOLSRC"
 # ---- 1. extract SYSTEM -----------------------------------------------------
 echo ">> extracting SYSTEM from boot FAT"
 mcopy -n "x:/SYSTEM" "$WORK/SYSTEM"
-COMP=$(unsquashfs -s "$WORK/SYSTEM" | awk '/^Compression/{print $3}')
-BSIZE=$(unsquashfs -s "$WORK/SYSTEM" | awk '/^Block size/{print $4}')
+echo ">> SYSTEM superblock info:"
+unsquashfs -s "$WORK/SYSTEM" | sed 's/^/   /'
+COMP=$(unsquashfs -s "$WORK/SYSTEM" | awk '/[Cc]ompression/{print $NF}' | head -1)
+BSIZE=$(unsquashfs -s "$WORK/SYSTEM" | awk '/[Bb]lock size/{print $NF}' | head -1)
 echo "   SYSTEM squashfs: compression=$COMP block_size=$BSIZE"
-unsquashfs -n -d "$WORK/sys" "$WORK/SYSTEM" > /dev/null
+[ -n "$COMP" ] || { echo "cannot detect squashfs compression" >&2; exit 1; }
+unsquashfs -n -d "$WORK/sys" "$WORK/SYSTEM" | tail -2
 
-KVER=$(find "$WORK/sys/usr/lib/modules" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -printf '%f\n' | head -1)
-[ -n "$KVER" ] || { echo "cannot detect kernel version in SYSTEM" >&2; exit 1; }
+# LibreELEC/Lakka keeps kernel modules inside the kernel-overlays tree
+# (/usr/lib/kernel-overlays/base/lib/modules/<ver>); plain distros use
+# /usr/lib/modules/<ver>. Discover via modules.dep so both layouts work.
+MODBASE=$(find "$WORK/sys/usr" -type f \( -name modules.dep -o -name modules.order \) \
+           -printf '%h\n' | head -1)
+[ -n "$MODBASE" ] || { echo "cannot locate kernel modules in SYSTEM" >&2; exit 1; }
+echo "   modules dir: ${MODBASE#"$WORK/sys"}"
+KVER=$(basename "$MODBASE")
 echo "   kernel version in SYSTEM: $KVER"
+DEPBASE=$(dirname "$(dirname "$MODBASE")")   # depmod -b expects .../lib above modules
 
 # reference module vermagic (must match exactly what we build)
-REFMOD=$(find "$WORK/sys/usr/lib/modules/$KVER" -name '*.ko' | head -1)
+REFMOD=$(find "$MODBASE" -name '*.ko' | head -1)
 [ -n "$REFMOD" ] || { echo "no reference module found in SYSTEM" >&2; exit 1; }
 REFVER=$(modinfo -F vermagic "$REFMOD")
 echo "   reference vermagic: $REFVER"
@@ -99,13 +109,13 @@ fi
 echo "   vermagic matches - OK"
 
 # ---- 4. install module + firmware -----------------------------------------
-MODDIR="$WORK/sys/usr/lib/modules/$KVER/kernel/drivers/net/wireless/xradio"
-FIRMDIR="$WORK/sys/usr/lib/firmware/xr819"
+MODDIR="$MODBASE/kernel/drivers/net/wireless/xradio"
+FIRMDIR="$DEPBASE/firmware/xr819"
 mkdir -p "$MODDIR" "$FIRMDIR"
 cp "$KO" "$MODDIR/xradio_wlan.ko"
 cp "$REPO_ROOT"/wifi/xradio/firmware/{fw,boot,sdd}_xr819.bin "$FIRMDIR"/
-depmod -b "$WORK/sys" "$KVER"
-if grep -q '^alias sdio:' "$WORK/sys/usr/lib/modules/$KVER/modules.alias"; then
+depmod -b "$DEPBASE" "$KVER"
+if grep -q '^alias sdio:' "$MODBASE/modules.alias"; then
   echo "   sdio alias present in modules.alias"
 else
   echo "WARNING: no sdio alias in modules.alias" >&2

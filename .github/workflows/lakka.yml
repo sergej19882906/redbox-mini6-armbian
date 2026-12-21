@@ -35,6 +35,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Mode (full rebuild or restore checksum sidecar only)
+        id: mode
+        run: |
+          if echo "${{ github.event.head_commit.message }}" | grep -q "LAKKA-SHA:"; then
+            echo "mode=sha_only" >> "$GITHUB_OUTPUT"
+            echo "sha-only mode: recompute checksum of the existing Lakka asset"
+          else
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Gate (skip if the Lakka asset is already on the target release)
         id: gate
         env:
@@ -56,7 +66,7 @@ jobs:
           fi
 
       - name: Free disk space
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
                       /usr/local/.ghc /usr/local/share/boost /usr/lib/jvm \
@@ -65,28 +75,28 @@ jobs:
           df -h /
 
       - name: Install build tools
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq mtools squashfs-tools \
             gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
 
       - name: Download official Lakka TX6 image
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           cd /tmp
           curl -fL --retry 3 --connect-timeout 30 -o lakka-tx6.img.gz "$LAKKA_URL"
           ls -lh lakka-tx6.img.gz
 
       - name: Build XR819 Wi-Fi module and patch SYSTEM
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           gunzip -kf /tmp/lakka-tx6.img.gz
           chmod +x scripts/build-lakka-wifi.sh
           bash scripts/build-lakka-wifi.sh /tmp/lakka-tx6.img
 
       - name: Inject Redbox Mini 6 DTB and repack
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           chmod +x scripts/make-lakka.sh
           bash scripts/make-lakka.sh /tmp/lakka-tx6.img /tmp/redbox-mini6-lakka.img.gz
@@ -102,11 +112,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "${{ steps.mode.outputs.mode }}" = "sha_only" ]; then
+            # recompute checksum from the existing asset and restore the sidecar
+            ASSET=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+              --jq '.assets[].name' | grep -E '^redbox-mini6-lakka-[0-9]{8}\.img\.gz$')
+            echo "asset: $ASSET"
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern "$ASSET" --clobber
+            sha256sum "$ASSET" > "$ASSET.sha256"
+            sha256sum -c "$ASSET.sha256"
+            echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+            echo "SHAFILE=$ASSET.sha256" >> "$GITHUB_ENV"
+            gh release upload "$RELEASE_TAG" "$SHAFILE" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
           gh release upload "$RELEASE_TAG" "$ASSET" "$SHAFILE" \
             --repo "$GITHUB_REPOSITORY" --clobber
           # delete any older Lakka assets (different date in the name)
           for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
-              --jq ".assets[] | select(.name != \"$ASSET\") | select(.name | test(\"^redbox-mini6-lakka-\")) | .id"); do
+              --jq ".assets[] | select(.name != \"$ASSET\" and .name != \"$ASSET.sha256\") | select(.name | test(\"^redbox-mini6-lakka-\")) | .id"); do
             echo "deleting stale asset id $id"
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
           done

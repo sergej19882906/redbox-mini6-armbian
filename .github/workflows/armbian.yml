@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Target release tag (e.g. v1.4); default v1.2'
         required: false
-        default: 'v1.2'
+        default: 'v1.4'
       force_variant:
         description: 'Force rebuild variant (minimal / lxqt), bypasses gate'
         required: false
@@ -26,7 +26,7 @@ on:
         description: 'Release tag to gate against and attach to (default v1.2)'
         required: false
         type: string
-        default: 'v1.2'
+        default: 'v1.4'
       dwmac_module:
         description: 'Build kernel with CONFIG_DWMAC_SUN8I=m (H6 reboot workaround)'
         required: false
@@ -64,7 +64,7 @@ jobs:
     env:
       VARIANT: ${{ matrix.id }}
       COURIER_PREFIX: redbox-mini6-${{ matrix.id }}
-      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.2' }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.4' }}
       DWMAC_MODULE: ${{ github.event.inputs.dwmac_module || inputs.dwmac_module || 'no' }}
     steps:
       - uses: actions/checkout@v4
@@ -365,7 +365,7 @@ jobs:
     timeout-minutes: 430
     env:
       COURIER_PREFIX: libreelec-redbox-mini6
-      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.2' }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.4' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -485,6 +485,21 @@ jobs:
           done
           ls -lh /tmp/le-build/target/
 
+      - name: Install Wi-Fi patch tools
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mtools squashfs-tools \
+            gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
+
+      - name: Build XR819 Wi-Fi module and patch SYSTEM (LibreELEC)
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          chmod +x scripts/build-le-wifi.sh
+          for f in /tmp/le-build/target/*tanix-tx6*.img; do
+            bash scripts/build-le-wifi.sh "$f"
+          done
+
       - name: Compress
         if: steps.gate.outputs.skip != 'yes'
         run: |
@@ -545,7 +560,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PREFIX: ${{ matrix.prefix }}
       ARTIFACT: ${{ matrix.artifact }}
-      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.2' }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.4' }}
     steps:
       - name: Download image artifact
         continue-on-error: true
@@ -564,7 +579,14 @@ jobs:
 
       - name: Gate (skip if asset already on the target release)
         id: gate
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message || '' }}
         run: |
+          if [ "${{ matrix.id }}" = "le" ] && echo "$COMMIT_MSG" | grep -q "REBUILD:le"; then
+            echo "forced LE delivery (REBUILD:le)"
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           names=$(timeout 60 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
           if echo "$names" | grep -qE "${PREFIX}-[0-9]{8}\.img\.xz([[:space:]]|$)"; then
             echo "asset ${PREFIX} already on ${RELEASE_TAG} - skip"
@@ -606,6 +628,15 @@ jobs:
             echo "retry upload $i $(date -u +%T)"; sleep 30
           done
           [ "$ok" = "1" ] || { echo "upload failed after retries"; exit 1; }
+          # cleanup: remove older dated copies of this image (keep the freshly uploaded one)
+          ASSET=$(basename "$f")
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+            | grep -E "^${PREFIX}-[0-9]{8}\\.img\\.xz$" | grep -v "^${ASSET}$" \
+            | while read -r stale; do
+                sid=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq ".assets[] | select(.name==\"$stale\") | .id")
+                echo "deleting stale asset $stale (id $sid)"
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$sid" >/dev/null 2>&1 || true
+              done
           # cleanup: remove rawimg parts from the release (they were only a handoff channel)
           for id in $(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[] | select(.name | test("rawimg\\.part-[0-9]+$")) | .id' 2>/dev/null); do

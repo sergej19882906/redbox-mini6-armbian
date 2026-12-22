@@ -444,6 +444,17 @@ jobs:
           key: le-sources-12.95.1-${{ github.run_id }}
           restore-keys: le-sources-12.95.1-
 
+      - name: Restore LibreELEC build tree (resume after 6h runner cap)
+        if: steps.gate.outputs.skip != 'yes'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /tmp/le-build/build.LibreELEC-H6.aarch64-13.0-devel
+            /tmp/le-build/toolchain
+            /tmp/le-build/target
+          key: le-buildtree-12.95.1-${{ github.run_id }}
+          restore-keys: le-buildtree-12.95.1-
+
       - name: Build LibreELEC image (H6 / tanix-tx6)
         if: steps.gate.outputs.skip != 'yes'
         run: |
@@ -475,6 +486,17 @@ jobs:
           path: /tmp/le-build/sources
           key: le-sources-12.95.1-${{ github.run_id }}
 
+      - name: Save LibreELEC build tree (crash-resilient checkpoint)
+        if: always() && steps.gate.outputs.skip != 'yes'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /tmp/le-build/build.LibreELEC-H6.aarch64-13.0-devel
+            /tmp/le-build/toolchain
+            /tmp/le-build/target
+          key: le-buildtree-12.95.1-${{ github.run_id }}
+
       - name: Inject Redbox Mini 6 DTB
         if: steps.gate.outputs.skip != 'yes'
         run: |
@@ -484,21 +506,6 @@ jobs:
             sudo bash scripts/inject-le-dtb.sh "$f"
           done
           ls -lh /tmp/le-build/target/
-
-      - name: Install Wi-Fi patch tools
-        if: steps.gate.outputs.skip != 'yes'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq mtools squashfs-tools \
-            gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
-
-      - name: Build XR819 Wi-Fi module and patch SYSTEM (LibreELEC)
-        if: steps.gate.outputs.skip != 'yes'
-        run: |
-          chmod +x scripts/build-le-wifi.sh
-          for f in /tmp/le-build/target/*tanix-tx6*.img; do
-            bash scripts/build-le-wifi.sh "$f"
-          done
 
       - name: Compress
         if: steps.gate.outputs.skip != 'yes'
@@ -594,6 +601,37 @@ jobs:
           else
             echo "skip=no" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Check out scripts (Wi-Fi patch)
+        if: matrix.id == 'le' && steps.gate.outputs.skip == 'no'
+        uses: actions/checkout@v4
+
+      - name: Install Wi-Fi patch tools (LibreELEC)
+        if: matrix.id == 'le' && steps.gate.outputs.skip == 'no'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mtools squashfs-tools \
+            gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
+
+      - name: Bake XR819 Wi-Fi into image (LibreELEC)
+        if: matrix.id == 'le' && steps.gate.outputs.skip == 'no'
+        run: |
+          chmod +x scripts/build-le-wifi.sh
+          shopt -s nullglob
+          imgs=(/tmp/imgs/${PREFIX}-*.img.xz)
+          if [ ${#imgs[@]} -eq 0 ]; then
+            echo "no LE image artifact - nothing to patch here"
+            exit 0
+          fi
+          f="${imgs[0]}"
+          echo "patching $f"
+          unxz -T0 -k "$f"
+          img="${f%.img.xz}.img"
+          bash scripts/build-le-wifi.sh "$img"
+          xz -T0 -2 -c "$img" > "$f"
+          rm -f "$img"
+          sha256sum "$f" | sed 's|  .*/|  |' > "/tmp/imgs/${PREFIX}.sha256"
+          ls -lh /tmp/imgs/
 
       - name: Attach to ${{ env.RELEASE_TAG }} release
         if: steps.gate.outputs.skip == 'no'

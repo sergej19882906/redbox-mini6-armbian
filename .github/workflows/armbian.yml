@@ -444,39 +444,62 @@ jobs:
           key: le-sources-12.95.1-${{ github.run_id }}
           restore-keys: le-sources-12.95.1-
 
-      - name: Restore LibreELEC build tree (resume after 6h runner cap)
+      - name: Restore LE build tree checkpoint from release (resume after 6h cap)
         if: steps.gate.outputs.skip != 'yes'
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            /tmp/le-build/build.LibreELEC-H6.aarch64-13.0-devel
-            /tmp/le-build/toolchain
-            /tmp/le-build/target
-          key: le-buildtree-12.95.1-${{ github.run_id }}
-          restore-keys: le-buildtree-12.95.1-
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          names=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null \
+            | grep -E '^le-ckpt-[0-9]{8}-[0-9]{4}\.part-[0-9]{3}$' | sed 's/\.part-[0-9]*$//' | sort -u -r || true)
+          [ -n "$names" ] || { echo "no checkpoint on release - cold build"; exit 0; }
+          mkdir -p /tmp/le-ckpt
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'le-ckpt-*' --dir /tmp/le-ckpt
+          restored=no
+          for P in $names; do
+            parts=(/tmp/le-ckpt/${P}.part-*)
+            [ -e "${parts[0]}" ] || continue
+            echo "trying checkpoint $P (${#parts[@]} parts)..."
+            if (for p in "${parts[@]}"; do cat "$p"; rm -f "$p"; done) | gzip -dc | tar -xf - -C /tmp/le-build 2>/tmp/le-ckpt/err; then
+              echo "checkpoint $P restored OK"
+              du -sh /tmp/le-build/* 2>/dev/null || true
+              restored=yes
+              break
+            fi
+            echo "checkpoint $P is broken - cleaning partial state"
+            cat /tmp/le-ckpt/err
+            rm -rf /tmp/le-build/build.LibreELEC-H6.aarch64-13.0-devel /tmp/le-build/toolchain /tmp/le-build/target
+          done
+          [ "$restored" = yes ] || echo "no valid checkpoint - cold build"
 
       - name: Build LibreELEC image (H6 / tanix-tx6)
+        id: lebuild
         if: steps.gate.outputs.skip != 'yes'
         run: |
           cd /tmp/le-build
           le_ok=no
-          for attempt in 1 2 3 4 5; do
-            if PROJECT=Allwinner DEVICE=H6 ARCH=aarch64 make image; then
-              le_ok=yes
+          for attempt in 1 2 3; do
+            rc=0
+            # 5h10m watchdog: leave ~50 min for the build-tree checkpoint before the hard 6h hosted-runner cap
+            timeout -k 60 18600 env PROJECT=Allwinner DEVICE=H6 ARCH=aarch64 make image || rc=$?
+            if [ "$rc" = "0" ]; then le_ok=yes; break; fi
+            if [ "$rc" = "124" ]; then
+              echo "::warning::LE build hit the 5h10m watchdog - checkpointing the build tree for the next run"
               break
             fi
-            if [ "$attempt" = "5" ]; then
-              echo "LibreELEC build failed after 5 attempts"
+            if [ "$attempt" = "3" ]; then
+              echo "LibreELEC build failed after 3 attempts"
               break
             fi
-            echo "LibreELEC build failed (attempt $attempt): source mirrors are flaky, resuming in 5 minutes..."
+            echo "LibreELEC build failed (attempt $attempt, rc=$rc): source mirrors are flaky, resuming in 5 minutes..."
             sleep 300
           done
-          if [ "$le_ok" != "yes" ]; then
-            echo "LibreELEC build failed"
+          if [ "$le_ok" = "yes" ]; then
+            echo "ok=yes" >> "$GITHUB_OUTPUT"
+            find target -maxdepth 1 -name '*.img*' | xargs -r ls -lh
+          else
+            echo "LibreELEC build did not finish"
             exit 1
           fi
-          find target -maxdepth 1 -name '*.img*' | xargs ls -lh
 
       - name: Save LibreELEC sources cache
         if: always() && steps.gate.outputs.skip != 'yes'
@@ -486,16 +509,41 @@ jobs:
           path: /tmp/le-build/sources
           key: le-sources-12.95.1-${{ github.run_id }}
 
-      - name: Save LibreELEC build tree (crash-resilient checkpoint)
+      - name: Checkpoint LE build tree to release (survive the 6h runner cap)
         if: always() && steps.gate.outputs.skip != 'yes'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            /tmp/le-build/build.LibreELEC-H6.aarch64-13.0-devel
-            /tmp/le-build/toolchain
-            /tmp/le-build/target
-          key: le-buildtree-12.95.1-${{ github.run_id }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ls /tmp/le-build/target/*tanix-tx6*.img >/dev/null 2>&1; then echo "image exists - no checkpoint needed"; exit 0; fi
+          [ -d /tmp/le-build/build.LibreELEC-H6.aarch64-13.0-devel ] || { echo "nothing to checkpoint"; exit 0; }
+          rm -rf /tmp/le-build/sources
+          df -h /
+          REL_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id)
+          P="le-ckpt-$(date -u +%Y%m%d-%H%M)"
+          echo "packing build tree -> $P (tar | gzip -1 | split 1900M)..."
+          tar -C /tmp/le-build -cf - build.LibreELEC-H6.aarch64-13.0-devel toolchain target \
+            | gzip -1 | split -b 1900M -d -a 3 - "/tmp/${P}.part-"
+          ls -lh /tmp/${P}.part-*
+          for p in /tmp/${P}.part-*; do
+            n=$(basename "$p"); ok=0
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 900 -X POST \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+                --data-binary @"$p" \
+                "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$REL_ID/assets?name=$n") || true
+              [ "$code" = "201" ] && { ok=1; echo "uploaded $n"; break; }
+              echo "upload $n attempt $i -> HTTP $code"; sleep 10
+            done
+            [ "$ok" = "1" ] || { echo "::error::failed to upload $n"; exit 1; }
+            rm -f "$p"
+          done
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+            | grep -E '^le-ckpt-' | grep -v "^${P}" \
+            | while read -r stale; do
+                sid=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq ".assets[] | select(.name==\"$stale\") | .id")
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$sid" >/dev/null 2>&1 || true
+              done
+          echo "checkpoint $P is on the release"
 
       - name: Inject Redbox Mini 6 DTB
         if: steps.gate.outputs.skip != 'yes'
@@ -516,6 +564,16 @@ jobs:
             xz -T0 -2 -c "$f" > "$out"
             sha256sum "$out" | tee /tmp/libreelec-redbox-mini6.sha256
             rm -f "$f"
+          done
+
+      - name: Cleanup LE checkpoint parts (build finished)
+        if: steps.gate.outputs.skip != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for a in $(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -E '^le-ckpt-' || true); do
+            sid=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq ".assets[] | select(.name==\"$a\") | .id")
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$sid" >/dev/null 2>&1 && echo "removed checkpoint $a" || true
           done
 
       - name: Upload image artifact before attach

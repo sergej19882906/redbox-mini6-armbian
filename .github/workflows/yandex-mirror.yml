@@ -4,6 +4,8 @@ on:
     types: [published]
   push:
     paths: ['.github/workflows/yandex-mirror.yml']
+  schedule:
+    - cron: '17 6 * * *'   # daily retry: Yandex upload-traffic quota resets, skip-logic makes this cheap
   workflow_dispatch:
     inputs:
       tag:
@@ -51,9 +53,18 @@ jobs:
           enc() { jq -rn --arg s "$1" '$s|@uri'; }
           api() { curl -sS -H "Authorization: OAuth ${YANDEX_TOKEN}" "$@"; }
           cd assets
+          # remote files with the same name AND size are already mirrored - skip them
+          # (Yandex counts every upload byte against the daily traffic limit)
+          remote=$(api "https://cloud-api.yandex.net/v1/disk/resources?path=$(enc "${YD_PATH}")&limit=1000")
           fail=0
           for f in *; do
             [ -f "$f" ] || continue
+            localsize=$(stat -c '%s' "$f")
+            remotesize=$(jq -r --arg n "$f" '._embedded.items[]? | select(.name == $n) | .size // -1' <<<"${remote}")
+            if [ "${remotesize}" = "${localsize}" ]; then
+              echo "skip ${f} (already on Yandex.Disk, same size)"
+              continue
+            fi
             ok=0
             for i in $(seq 1 12); do
               resp=$(api "https://cloud-api.yandex.net/v1/disk/resources/upload?path=$(enc "${YD_PATH}/${f}")&overwrite=true")

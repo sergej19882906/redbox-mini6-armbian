@@ -49,7 +49,11 @@ if [ -n "${UBOOT_DD:-}" ]; then
   echo ">> writing Tanix TX6 u-boot ($UBOOT_DD) to the start of the image"
   UBSIZE=$(stat -c '%s' "$UBOOT_DD")
   [ "$UBSIZE" -lt 16777216 ] || { echo "u-boot dd too large ($UBSIZE bytes)" >&2; exit 1; }
+  # the dd covers the MBR partition table area - save and restore it afterwards
+  dd if="$IMG" of="$WORK/mbr-table.bak" bs=1 skip=446 count=66 status=none
   dd if="$UBOOT_DD" of="$IMG" conv=notrunc status=none
+  dd if="$WORK/mbr-table.bak" of="$IMG" bs=1 seek=446 count=66 conv=notrunc status=none
+  sync
 else
   echo ">> UBOOT_DD not set - keeping the u-boot already in the image"
 fi
@@ -57,8 +61,10 @@ fi
 # ---- 2. mount partitions ----------------------------------------------------
 echo ">> attaching $IMG"
 LOOP=$(losetup -fP --show "$IMG")
-for i in $(seq 1 15); do
+partprobe "$LOOP" 2>/dev/null || true
+for i in $(seq 1 30); do
   [ -b "${LOOP}p1" ] && [ -b "${LOOP}p2" ] && break
+  partprobe "$LOOP" 2>/dev/null || true
   sleep 1
 done
 [ -b "${LOOP}p1" ] && [ -b "${LOOP}p2" ] || { echo "partitions did not appear on $LOOP" >&2; exit 1; }

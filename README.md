@@ -1,5 +1,7 @@
 # Образы для TV-приставки Redbox Mini 6 (v1)
 
+🇷🇺 Русская версия · 🇬🇧 [English version](README.en.md)
+
 Готовые образы для **Redbox Mini 6 (v1)** — операторской приставки A1/Velcom (Беларусь)
 на **Allwinner H6**, железного клона Tanix TX6. Вариант **1 ГБ RAM**.
 
@@ -78,8 +80,16 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 ## Настройки после загрузки (Armbian)
 
 - Логин `root` / пароль задаётся при первом старте
-- **Swap**: `armbian-config` → System → Swap → **zram** — обязательно на 1 ГБ RAM
+- **Автоматически при первом старте** (зашито в образ, `scripts/inject-first-run.sh`):
+  zram-swap (обязателен на 1 ГБ RAM), re-init HDMI-CEC, применение ИК-карты `rc-tanix-tx5max`
+- Ручной fallback для zram: `armbian-config` → System → Swap → **zram**
 - Смена DTB: `/boot/armbianEnv.txt` → строка `fdtfile=`
+
+## Тестирование на железе
+
+Нашли что-то на реальной приставке? Откройте issue по шаблону **«Тест на железе»**.
+Закрытые как completed отчёты получают label `hw-confirmed` и попадают в автогенерируемую
+[матрицу HW-тестов](docs/hw-matrix.md).
 
 ## ⚠️ Про A1-приставки
 
@@ -99,7 +109,9 @@ sudo dd if=redbox-mini6-minimal-*.img of=/dev/sdX bs=4M status=progress
 - `checksums/` — контрольные суммы опубликованных образов
 - `scripts/inject-dtb.sh` — внедрение DTB в готовый Armbian-образ
 - `scripts/inject-le-dtb.sh` — внедрение DTB в LibreELEC-образ
+- `scripts/inject-first-run.sh` — zram/CEC/ИК-автонастройка при первом старте в Armbian-образе
 - `scripts/verify-release.sh` — проверка скачанных образов по sha256 (sidecar-файлы или `checksums/`)
+- `docs/hw-matrix.md` — автогенерируемая матрица HW-тестов (label `hw-confirmed`)
 
 ## Лицензии
 
@@ -108,7 +120,11 @@ Magisk, Projectivy и др.) — на условиях своих лицензи
 - `.github/workflows/armbian.yml` — сборка образов в GitHub Actions (вручную через Run workflow, по вызову из других workflow или по пушу; гейт пропускает варианты, уже лежащие на целевом релизе)
 - `.github/workflows/release.yml` — релиз по тегу: push тега `v*` → черновик релиза с автонотами + автосборка minimal/lxqt/LibreELEC и привязка ресурсов; публикация релиза запускает зеркало
 - `.github/workflows/deliver-images.yml` — переиспользуемая доставка ресурсов в релиз (копирование с другого релиза или из артефактов сборки) с проверкой sha256
-- `.github/workflows/check.yml` — быстрые проверки: py_compile, shellcheck, валидация YAML + DTS-guard (перекомпиляция dts/ и сверка с dtb/)
+- `.github/workflows/check.yml` — быстрые проверки: py_compile, shellcheck, валидация YAML + DTS-guard (перекомпиляция dts/ и сверка с dtb/) + smoke-тесты (sha256 модулей, наличие прошивок, работа verify-release.sh)
+- `.github/workflows/hw-confirm.yml` — простановка label `hw-confirmed` закрытым тестам на железе + регенерация `docs/hw-matrix.md`
+- `.github/workflows/nightly.yml` — ночная сборка minimal-образа (smoke-тест сборки, только артефакты, без привязки к релизу)
+- `.github/workflows/changelog.yml` — регенерация `CHANGELOG.md` из релизов GitHub
+- `.github/workflows/pages.yml` — регенерация страницы загрузок `docs/index.html` (GitHub Pages)
 - `.github/workflows/yandex-mirror.yml` — автозеркалирование ресурсов последнего релиза на Яндекс.Диск (по publish релиза, вручную или по пушу самого файла) + очистка папки от устаревших файлов
 
 ## Как пересобрать

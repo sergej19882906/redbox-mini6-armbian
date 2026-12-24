@@ -1,0 +1,2 @@
+# При появлении/изменении CEC-адаптера переинициализировать его (H6: после вкл/выкл ТВ)
+ACTION=="add|change", SUBSYSTEM=="cec", RUN+="/usr/local/sbin/redbox-cec-reinit.sh"

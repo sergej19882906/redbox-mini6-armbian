@@ -1,0 +1,36 @@
+name: Regenerate CHANGELOG.md from releases
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: changelog
+  cancel-in-progress: true
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate CHANGELOG.md
+        run: python3 scripts/update-changelog.py --repo "$GITHUB_REPOSITORY" --output CHANGELOG.md
+      - name: Commit if changed
+        run: |
+          if ! git diff --quiet -- CHANGELOG.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add CHANGELOG.md
+            git commit -m "docs: regenerate CHANGELOG.md [skip ci]"
+            git push
+            echo "CHANGELOG.md updated"
+          else
+            echo "CHANGELOG.md unchanged"
+          fi

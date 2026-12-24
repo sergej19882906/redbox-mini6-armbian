@@ -1,0 +1,71 @@
+name: HW-test confirmation (hw-confirmed label + matrix)
+
+on:
+  issues:
+    types: [closed, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: hw-confirm
+  cancel-in-progress: true
+
+jobs:
+  confirm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve issue number
+        id: num
+        run: |
+          if [ "${{ github.event_name }}" = "issues" ]; then
+            echo "n=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "n=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add hw-confirmed label
+        if: steps.num.outputs.n != ''
+        run: |
+          n="${{ steps.num.outputs.n }}"
+          labels=$(gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.[].name]|join(",")')
+          echo "issue #$n labels: $labels"
+          case ",$labels," in
+            *",hardware-test,"*)
+              state=$(gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json state,stateReason --jq '.state + "/" + (.stateReason // "none")')
+              echo "state: $state"
+              # label ставим, если issue закрыта как completed или вручную помечена test-passed
+              if echo "$state" | grep -q 'CLOSED/COMPLETED' || echo ",$labels," | grep -q ',test-passed,'; then
+                gh issue edit "$n" --repo "$GITHUB_REPOSITORY" --add-label hw-confirmed
+                echo "hw-confirmed added to #$n"
+              else
+                echo "hardware-test issue not completed yet - label withheld"
+              fi
+              ;;
+            *)
+              echo "issue #$n is not a hardware-test - skip"
+              ;;
+          esac
+
+      - name: Regenerate HW matrix
+        run: python3 scripts/hw-matrix.py --repo "$GITHUB_REPOSITORY" --output docs/hw-matrix.md
+
+      - name: Commit matrix if changed
+        run: |
+          if ! git diff --quiet -- docs/hw-matrix.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add docs/hw-matrix.md
+            git commit -m "docs: regenerate HW test matrix [skip ci]"
+            git push
+            echo "matrix updated"
+          else
+            echo "matrix unchanged"
+          fi

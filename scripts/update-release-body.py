@@ -136,6 +136,24 @@ def main():
             if m:
                 body = body.replace(m.group(1), m.group(1) + f"{vl_sha}  {vl_asset}\n")
 
+    # --- Android TV row: mention the built-in XR819 Wi-Fi stack (verified by image
+    # reverse engineering: modules + firmware + HAL auto-load are all present)
+    atv_assets = [a for a in rel.get("assets", []) if re.match(r"redbox-atv-1\.2-\d{8}\.img\.xz$", a["name"])]
+    if atv_assets:
+        atv_asset = atv_assets[0]["name"]
+        atv_row = (
+            f"| `{atv_asset}` | {human_size(atv_assets[0]['size'])} "
+            "| **Android TV 9** (\u0431\u0430\u0437\u0430 LC-X6PRO-4Gddr-20190819) + Magisk root + USB Bluetooth "
+            "+ **Wi-Fi XR819** (\u043c\u043e\u0434\u0443\u043b\u0438 xradio + \u043f\u0440\u043e\u0448\u0438\u0432\u043a\u0438 + \u0430\u0432\u0442\u043e\u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0430 HAL \u0443\u0436\u0435 \u0432 \u043e\u0431\u0440\u0430\u0437\u0435), "
+            "\u043f\u0440\u043e\u0448\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0432 eMMC \u0447\u0435\u0440\u0435\u0437 USB (\u0440\u0430\u0441\u043f\u0430\u043a\u043e\u0432\u0430\u0442\u044c \u043f\u0435\u0440\u0435\u0434 \u043f\u0440\u043e\u0448\u0438\u0432\u043a\u043e\u0439) |"
+        )
+        body = re.sub(r"^\| `redbox-atv-[^|\n]*\|.*\|\n", "", body, flags=re.M)
+        lines = body.split("\n")
+        last_row = max(i for i, l in enumerate(lines) if l.startswith("| `"))
+        lines.insert(last_row + 1, atv_row)
+        body = "\n".join(lines)
+
+
     api(
         f"https://api.github.com/repos/{repo}/releases/{rel['id']}",
         token,

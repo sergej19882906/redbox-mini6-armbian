@@ -54,6 +54,7 @@
 [LIST]
 [*]База: [B]оригинальная прошивка LC-X6PRO-4Gddr-20190819[/B] (Android 9) — заводская для этого железа
 [*][B]Root через Magisk v31.1[/B] ([B]USB Bluetooth из коробки[/B]: btusb + libbt-vendor)
+[*][B]Wi-Fi XR819 работает из коробки[/B] — модули xradio_mac/core/wlan и прошивки (fw/boot/etf/sdd_xr819) уже в образе, HAL загружает их автоматически при включении Wi-Fi в настройках
 [*][B]30 раскладок ИК-пультов[/B] (Redbox, TX6, T95, X96, H6, Pendoo и др.) + геймпады
 [*][B]Projectivy Launcher 4.74[/B] предустановлен (лаунчер Android TV не тронут)
 [*][B]147 свежих CA-сертификатов[/B] (2026) — Google Play и HTTPS работают
@@ -62,7 +63,7 @@
 
 [SIZE=4][B]Ограничения (mainline)[/B][/SIZE]
 [LIST]
-[*][B]Wi-Fi XR819[/B] — работает во всех пяти Linux-образах (Armbian minimal/LXQt, LibreELEC, Lakka, Velvet OS); чип слабый — скорость и дальность средние (свойство железа)
+[*][B]Wi-Fi XR819[/B] — работает во всех пяти Linux-образах (Armbian minimal/LXQt, LibreELEC, Lakka, Velvet OS) [B]и в Android TV 1.2[/B] (стек xradio полный: модули + прошивки + автозагрузка HAL — проверено по составу образа); чип слабый — скорость и дальность средние (свойство железа)
 [*][B]Перезагрузка[/B] — в v1.4 исправлена (dwmac-sun8i модулем); выключение/включение — работают
 [*]LibreELEC/Armbian не трогают Android в eMMC — откат возможен всегда
 [/LIST]

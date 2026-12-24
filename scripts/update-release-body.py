@@ -49,11 +49,35 @@ def main():
     row = f"| `{asset}` | {size_mb} | {desc} |"
     checksum = f"{sha}  {asset}"
 
-    # --- honest wording: our stock LE build has no xradio driver (Wi-Fi does not work)
-    body = body.replace(
-        "| `libreelec-redbox-mini6-20261207.img.xz` | 168 МБ | LibreELEC 12.95 (Kodi, устройство tanix-tx6) + **Wi-Fi XR819** |",
-        "| `libreelec-redbox-mini6-20261207.img.xz` | 168 МБ | LibreELEC 12.95 (Kodi, устройство tanix-tx6). Ethernet/CEC/ИК/USB — да; **Wi-Fi XR819 не работает** (в LE нет драйвера xradio) — LAN или USB-донгл |",
-    )
+    # --- LibreELEC row: refresh to the current LE asset (XR819 Wi-Fi baked in)
+    le_assets = [a for a in rel.get("assets", []) if re.match(r"libreelec-redbox-mini6-\d{8}\.img\.xz$", a["name"])]
+    if le_assets:
+        le_asset = le_assets[0]["name"]
+        le_row = (
+            f"| `{le_asset}` | {human_size(le_assets[0]['size'])} "
+            "| LibreELEC 12.95 (Kodi, устройство tanix-tx6) + **Wi-Fi XR819 встроен** "
+            "(драйвер xradio собран под ядро LE 7.3.4 и добавлен в SYSTEM). Ethernet/CEC/ИК/USB — да |"
+        )
+        body = re.sub(r"^\| `libreelec-redbox-mini6-[^|\n]*\|.*\|\n", "", body, flags=re.M)
+        lines = body.split("\n")
+        idx = next(i for i, l in enumerate(lines) if l.startswith("| `redbox-mini6-lxqt-"))
+        lines.insert(idx + 1, le_row)
+        body = "\n".join(lines)
+
+        le_bullet = (
+            "- **Wi-Fi XR819 теперь работает и в LibreELEC**: драйвер xradio собран под ядро LE 7.3.4 "
+            f"и встроен в SYSTEM (образ `{le_asset}`)."
+        )
+        if "## Состав релиза" in body and le_bullet not in body:
+            body = body.replace("## Состав релиза", le_bullet + "\n\n## Состав релиза", 1)
+
+        sidecar = release_asset_text(rel, "libreelec-redbox-mini6.sha256", token)
+        if sidecar:
+            le_sha = sidecar.split()[0]
+            body = re.sub(r"^[0-9a-f]{64}  libreelec-redbox-mini6-\d{8}\.img\.xz\n", "", body, flags=re.M)
+            m = re.search(r"(```\n(?:[0-9a-f]{64}  .+\n)+)`{3}", body)
+            if m:
+                body = body.replace(m.group(1), m.group(1) + f"{le_sha}  {le_asset}\n")
 
     # --- bullet in "Что нового" (insert before the "## Состав релиза" heading)
     bullet = f"- **Lakka 6.1 (RetroArch)** добавлен в релиз: RetroArch 1.22.2 на ядре 6.18.7, DTB Redbox Mini 6 (1 ГБ RAM), Ethernet/ИК/CEC + **Wi-Fi XR819** (модуль собран под ядро Lakka и встроен в SYSTEM)."
@@ -83,6 +107,17 @@ def main():
         method="PATCH",
     )
     print("release body updated")
+
+
+def release_asset_text(rel, name, token):
+    for a in rel.get("assets", []):
+        if a["name"] == name:
+            req = urllib.request.Request(a["url"])
+            req.add_header("Authorization", f"Bearer {token}")
+            req.add_header("Accept", "application/octet-stream")
+            with urllib.request.urlopen(req) as r:
+                return r.read().decode()
+    return ""
 
 
 def rel_asset_size(rel, name):

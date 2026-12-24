@@ -164,3 +164,5 @@ grep -q "$NEWMD5" "$WORK/check.md5" && echo "   SYSTEM.MD5 verified on image"
 mcopy -n "x:/SYSTEM" "$WORK/check.system"
 cmp "$WORK/SYSTEM.new" "$WORK/check.system" && echo "   SYSTEM verified byte-for-byte"
 echo "OK: XR819 module + firmware are inside the image"
+
+# resume trigger: see git history (le-ckpt-20261223-2226)

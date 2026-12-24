@@ -95,7 +95,7 @@ jobs:
           gunzip -kf "$IMG_GZ"
           IMG="${IMG_GZ%.gz}"
           ls -lh "$IMG"
-          echo "VELVET_IMG=$IMG" >> "$GITHUB_ENV"
+          echo "VELVET_IMG=/tmp/$IMG" >> "$GITHUB_ENV"
 
       - name: Download Tanix TX6 u-boot
         if: steps.gate.outputs.skip != 'yes'
@@ -110,7 +110,7 @@ jobs:
       - name: Patch image (u-boot TX6 + DTB + mem=1024M + XR819 Wi-Fi)
         if: steps.gate.outputs.skip != 'yes'
         run: |
-          sudo -E bash scripts/build-velvet.sh "$VELVET_IMG"
+          sudo UBOOT_DD="$UBOOT_DD" bash scripts/build-velvet.sh "$VELVET_IMG"
           df -h /
 
       - name: Compress and checksum

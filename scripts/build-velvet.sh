@@ -143,6 +143,9 @@ echo ">> enabling and building cedrus (V4L2 stateless decoder)"
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 grep -q '^CONFIG_VIDEO_SUNXI_CEDRUS=m' .config \
   || { echo "FATAL: CONFIG_VIDEO_SUNXI_CEDRUS did not stick in .config" >&2; exit 1; }
+# regenerate include/config/auto.conf (obj-$(CONFIG_...) in M= reads it, not .config)
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- prepare
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare
 make -C "$KSRC" M="drivers/staging/media/sunxi/cedrus" \
   ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KBUILD_MODPOST_WARN=1 modules
 CEDRUS_KO=$(find drivers/staging/media/sunxi/cedrus -name 'cedrus*.ko' -print -quit)

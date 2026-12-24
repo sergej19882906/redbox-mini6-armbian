@@ -121,7 +121,7 @@ Armbian рекомендует: [B]armbian-config[/B] → System → Swap → zr
 [LIST]
 [*]Запись Linux на SD [B]не трогает[/B] Android в eMMC — откат возможен всегда
 [*]Не прошивать OTA/прошивки от других приставок H6 (bootsplash другой, IR может отличаться)
-[*]mpv-аппаратное декодирование: [I]mpv --hwdec=v4l2request file.mkv[/I] — конфиг уже в образе (/etc/mpv/mpv.conf)
+[*]mpv-аппаратное декодирование — только в Armbian-образах (minimal/LXQt): [I]mpv --hwdec=v4l2request file.mkv[/I], конфиг уже в образе (/etc/mpv/mpv.conf). В LibreELEC аппаратное декодирование — в самом Kodi, в Lakka/Velvet отдельного mpv нет (в Velvet можно поставить mpv из репозитория Debian, но без v4l2request-сборки)
 [*]Android TV: после прошивки первый старт занимает 5–10 минут (оптимизация приложений) — это нормально
 [*]CEC: если после выкл/вкл ТВ пульт перестал работать — перезагрузите приставку
 [/LIST]

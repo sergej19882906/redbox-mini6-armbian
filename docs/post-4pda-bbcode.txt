@@ -1,6 +1,6 @@
 
 [SIZE=5][B]Готовые образы для TV-приставки Redbox Mini 6 (v1) — релиз v1.4[/B][/SIZE]
-[SIZE=3]Armbian 26.8 (minimal / LXQt) + LibreELEC + Lakka (RetroArch) + Android TV — Allwinner H6, 1 ГБ RAM[/SIZE]
+[SIZE=3]Armbian 26.8 (minimal / LXQt) + LibreELEC + Lakka (RetroArch) + Velvet OS (Debian) + Android TV — Allwinner H6, 1 ГБ RAM[/SIZE]
 
 [SIZE=4][B]Что это[/B][/SIZE]
 Полноценные альтернативные прошивки для операторской приставки [B]Redbox Mini 6 v1[/B] (A1/Velcom, клон Tanix TX6).
@@ -16,6 +16,7 @@
 [*][B]Lakka 6.1 (RetroArch) добавлен в релиз[/B] — ретро-консоль: RetroArch 1.22.2 на ядре 6.18.7, DTB Redbox Mini 6 (1 ГБ RAM, Ethernet AC200, ИК) + [B]Wi-Fi XR819 встроен[/B] (проверьте на железе)
 [*]Все Linux-образы пересобраны на ядре 6.18.40 с фиксами v1.3 (Wi-Fi XR819, Ethernet AC200, USB-питание) + reboot-фикс
 [*]LibreELEC 12.95.1 (LE13 Beta1) — актуальная база до выхода 13.0 stable. Обновление 24.12: [B]Wi-Fi XR819 встроен[/B] (драйвер xradio собран под ядро LE 7.3.4) — прошивка с Wi-Fi, нужен тест на железе
+[*][B]Velvet OS (Debian 13 trixie) добавлен в релиз[/B] — XFCE на ядре 6.18.34, u-boot Tanix TX6, DTB Redbox Mini 6 (mem=1024M), [B]Wi-Fi XR819 встроен[/B] (модуль собран под ядро образа и добавлен в rootfs)
 [*]Android TV 1.2 теперь в сжатом виде: [B].img.xz (800 МБ вместо 1594 МБ)[/B] — перед прошивкой распаковать
 [/LIST]
 
@@ -26,6 +27,7 @@
 [*][B]libreelec-redbox-mini6-20261224.img.xz[/B] (168 МБ) — LibreELEC 12.95 (Kodi). Ethernet/CEC/ИК/USB — работают; [B]Wi-Fi XR819 встроен[/B] (драйвер xradio собран под ядро LE 7.3.4 и добавлен в SYSTEM — проверьте на железе: wlan0 должен появиться)
 [*][B]redbox-atv-1.2-20261208.img.xz[/B] (800 МБ) — [B]Android TV 9[/B] + root + USB Bluetooth (перед прошивкой: [B]xz -d[/B])
 [*][B]redbox-mini6-lakka-20261221.img.gz[/B] (900 МБ) — [B]Lakka 6.1 (RetroArch)[/B]: официальный образ Tanix TX6 + наш DTB (1 ГБ RAM, Ethernet AC200, ИК). Бонус-вариант «ретро-консоль»: полная скорость PSX/SNES/Mega Drive, Dreamcast/N64 — на грани. [B]Wi-Fi XR819 встроен[/B]: драйвер xradio собран под ядро Lakka 6.18.7 и добавлен в SYSTEM, прошивки в /usr/lib/firmware/xr819 (проверьте на железе: wlan0 должен появиться). Записывается как есть: gunzip → dd (или Rufus/Etcher понимают .gz)
+[*][B]redbox-mini6-velvet-20261224.img.gz[/B] (1736 МБ) — [B]Velvet OS[/B] (Debian 13 trixie, XFCE, ядро 6.18.34): u-boot Tanix TX6 + DTB Redbox Mini 6 (mem=1024M). [B]Wi-Fi XR819 встроен[/B]: модуль собран под ядро образа и добавлен в rootfs (проверьте на железе: wlan0 должен появиться). Ethernet/ИК/USB — работают. Записывается как .gz: gunzip → dd (или Rufus/Etcher понимают .gz)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 
@@ -33,6 +35,7 @@
 [LIST]
 [*]minimal: [B]827abf38e6e030f35fd3293bbcf1dc2d52190ffea0e1cf8bcab5620693c4197c[/B]
 [*]Lakka 6.1 (.img.gz): [B]534397a1aa0ebe45185e2fe410067f115265fbe44e956d923ba96b198571e0b8[/B]
+[*]Velvet OS (.img.gz): [B]2c64bedbce94b7ea8ca9985a64ce0d7f4130a3fc905a83246df438a5baa68fa5[/B]
 [*]lxqt: [B]eb1b15a147c6199ce220efbec0516c366437d83588a5b4d56d50441d207d0c02[/B]
 [*]LibreELEC: [B]b9baf9b7af9d64c6932c93fce61ee0ef57c5ae2b61f107b8b73787a50b0799a1[/B]
 [*]Android TV 1.2 (.img.xz): [B]4ee39547a0fdc9e2ff05f9e61bb8e45cc57f9a3c500cad88f80e6f4454cd7235[/B]
@@ -59,7 +62,7 @@
 
 [SIZE=4][B]Ограничения (mainline)[/B][/SIZE]
 [LIST]
-[*][B]Wi-Fi XR819[/B] — работает во всех четырёх Linux-образах (Armbian minimal/LXQt, LibreELEC, Lakka); чип слабый — скорость и дальность средние (свойство железа)
+[*][B]Wi-Fi XR819[/B] — работает во всех пяти Linux-образах (Armbian minimal/LXQt, LibreELEC, Lakka, Velvet OS); чип слабый — скорость и дальность средние (свойство железа)
 [*][B]Перезагрузка[/B] — в v1.4 исправлена (dwmac-sun8i модулем); выключение/включение — работают
 [*]LibreELEC/Armbian не трогают Android в eMMC — откат возможен всегда
 [/LIST]
@@ -72,6 +75,7 @@
 [*]redbox-mini6-minimal-20261206.img.xz — Armbian minimal (426 МБ)
 [*]redbox-mini6-lxqt-20261210.img.xz — Armbian LXQt (920 МБ)
 [*]libreelec-redbox-mini6-20261224.img.xz — LibreELEC + Wi-Fi (168 МБ)
+[*]redbox-mini6-velvet-20261224.img.gz — Velvet OS (Debian 13, XFCE) + Wi-Fi (1736 МБ)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 
@@ -93,6 +97,14 @@ Armbian рекомендует: [B]armbian-config[/B] → System → Swap → zr
 [*]Записать как есть, без распаковки: Rufus/Etcher понимают .gz напрямую — или распаковать [B]gunzip redbox-mini6-lakka-20261221.img.gz[/B] и записать .img
 [*]Ручной вариант: [B]gunzip -c redbox-mini6-lakka-20261221.img.gz > /dev/sdX[/B] (или dd от .img, как выше)
 [*]Вставить в приставку, загрузиться: RetroArch стартует сразу, управление — ИК-пульт, USB-геймпад или клавиатура
+[/LIST]
+
+[B]Velvet OS (SD-карта):[/B]
+[LIST=1]
+[*]Скачать [B]redbox-mini6-velvet-20261224.img.gz[/B] и проверить контрольную сумму ([B]sha256sum -c redbox-mini6-velvet-20261224.img.gz.sha256[/B])
+[*]Записать как есть, без распаковки: Rufus/Etcher понимают .gz напрямую — или распаковать [B]gunzip redbox-mini6-velvet-20261224.img.gz[/B] и записать .img
+[*]Ручной вариант: [B]gunzip -c redbox-mini6-velvet-20261224.img.gz > /dev/sdX[/B] (или dd от .img, как выше)
+[*]Вставить в приставку, загрузиться: Debian 13 trixie + XFCE (ядро 6.18.34, Wi-Fi XR819, Ethernet, ИК)
 [/LIST]
 
 [B]Android TV 1.2 (eMMC, через USB):[/B]

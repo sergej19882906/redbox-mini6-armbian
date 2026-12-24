@@ -113,3 +113,12 @@ XR819 по качеству firmware заметно уступает совре�
   модулями из SYSTEM, установка модуля и прошивок, depmod, пересборка squashfs
   (zstd, block 1M), замена SYSTEM и SYSTEM.MD5 в образе;
 - CI: `.github/workflows/lakka.yml` (шаг «Build XR819 Wi-Fi module and patch SYSTEM»).
+
+## Сборка под Velvet OS (Debian 13 trixie, ядро 6.18.34)
+
+Velvet-образ (`scripts/build-velvet.sh` + `.github/workflows/velvet.yml`) собирает ядро
+из исходников (версия определяется по rootfs upstream-образа) с конфигом, извлечённым
+из boot-раздела, и затем модуль fifteenhex/xradio против этого ядра. Модуль
+`xradio_wlan.ko` ставится в `/lib/modules/<ver>/kernel/drivers/net/wireless/xradio/`,
+прошивки — в `/lib/firmware/xr819/`, затем `depmod -b`. Vermagic сверяется с
+референсным модулем из rootfs — расхождение прерывает сборку.

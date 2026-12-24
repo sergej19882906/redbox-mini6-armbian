@@ -18,6 +18,7 @@
 | `libreelec-redbox-mini6-*.img.xz` | LibreELEC 12.95 (Kodi), устройство tanix-tx6 + **Wi-Fi XR819 встроен** (драйвер xradio собран под ядро LE 7.3.4). Ethernet/CEC/ИК/USB — да | ~168 МБ |
 | `redbox-atv-1.2-*.img.xz` | **Android TV 9** (база LC-X6PRO-4Gddr-20190819) + **Magisk root** + **USB Bluetooth** (btusb.ko + libbt-vendor) + 30 раскладок пультов + Projectivy Launcher (распаковать `xz -d` перед прошивкой) | ~800 МБ |
 | `redbox-mini6-lakka-*.img.gz` | **Lakka 6.1** (RetroArch, ретро-консоль): официальный образ Tanix TX6 + наш DTB (1 ГБ RAM, Ethernet AC200, ИК) + **Wi-Fi XR819** (драйвер собран под ядро Lakka 6.18.7 и встроен в SYSTEM — проверьте на железе). Записывать как есть (.gz → gunzip или Rufus) | ~900 МБ |
+| `redbox-mini6-velvet-*.img.gz` | **Velvet OS** (Debian 13 trixie, XFCE, ядро 6.18.34): u-boot Tanix TX6 + наш DTB (mem=1024M) + **Wi-Fi XR819** (модуль собран под ядро образа и добавлен в rootfs). Ethernet/ИК/USB — да. Записывать как есть (.gz → gunzip или Rufus) | ~1736 МБ |
 
 Android TV ставится в **eMMC** (через Phoenix USB Pro / LiveSuit на ПК с Windows),
 затирает штатную прошивку. Детали — в [релизе v1.2](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.2).
@@ -35,6 +36,7 @@ LibreELEC — из [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreEL
 - `libreelec-redbox-mini6-20261224.img.xz` (168 МБ) + `.sha256` — LibreELEC (Kodi) + **Wi-Fi XR819 встроен** (драйвер собран под ядро LE 7.3.4), sha256 `b9baf9b7…9a1`
 - `redbox-atv-1.2-20261208.img.xz` (800 МБ) + `.sha256` — Android TV 9 (распаковать перед прошивкой), sha256 `4ee39547…235`
 - `redbox-mini6-lakka-*.img.gz` (~900 МБ) + `.sha256` — **Lakka 6.1 (RetroArch)**: официальный TX6-образ + DTB Redbox (1 ГБ RAM, Ethernet, ИК) + **Wi-Fi XR819 встроен** (модуль собран под ядро Lakka 6.18.7, прошивки в /usr/lib/firmware/xr819 — проверьте на железе)
+- `redbox-mini6-velvet-20261224.img.gz` (1736 МБ) + `.sha256` — **Velvet OS (Debian 13 trixie, XFCE)**: u-boot Tanix TX6 + DTB Redbox (mem=1024M) + **Wi-Fi XR819 встроен** (модуль собран под ядро образа 6.18.34), sha256 `2c64bedb…fa5`
 
 Главное в v1.4: **исправлена перезагрузка** — драйвер Ethernet `dwmac-sun8i` собран модулем (`CONFIG_DWMAC_SUN8I=m`)
 и выгружается перед reboot (в v1.3 перезагрузка не работала). Все Linux-образы = базы v1.3 + reboot-фикс.

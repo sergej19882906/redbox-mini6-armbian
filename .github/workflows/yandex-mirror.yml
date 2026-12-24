@@ -55,12 +55,16 @@ jobs:
           for f in *; do
             [ -f "$f" ] || continue
             ok=0
-            for i in $(seq 1 10); do
-              href=$(api "https://cloud-api.yandex.net/v1/disk/resources/upload?path=$(enc "${YD_PATH}/${f}")&overwrite=true" | jq -r '.href // empty')
+            for i in $(seq 1 12); do
+              resp=$(api "https://cloud-api.yandex.net/v1/disk/resources/upload?path=$(enc "${YD_PATH}/${f}")&overwrite=true")
+              href=$(jq -r '.href // empty' <<<"${resp}")
               if [ -n "${href}" ]; then
                 if curl -sS -X PUT --retry 5 --retry-delay 10 -T "${f}" "${href}"; then ok=1; break; fi
+                echo "  PUT to upload href failed"
+              else
+                echo "  api response: $(jq -c '{message, description, error}' <<<"${resp}" 2>/dev/null || head -c 200 <<<"${resp}")"
               fi
-              echo "upload attempt $i for ${f} failed, retrying in 20s"; sleep 20
+              echo "upload attempt $i for ${f} failed, retrying in 30s"; sleep 30
             done
             if [ "$ok" = "1" ]; then
               api -X PUT "https://cloud-api.yandex.net/v1/disk/resources/publish?path=$(enc "${YD_PATH}/${f}")" >/dev/null || true
@@ -68,6 +72,7 @@ jobs:
             else
               echo "::error::UPLOAD FAILED after retries: ${f}"; fail=1
             fi
+            sleep 10   # small gap between files to stay under Yandex rate limits
           done
           exit "$fail"
       - name: Clean stale files from Yandex.Disk folder

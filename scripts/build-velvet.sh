@@ -137,7 +137,9 @@ echo "   vermagic matches - OK"
 
 # ---- 5. cedrus V4L2 hw decoder ----------------------------------------------
 echo ">> enabling and building cedrus (V4L2 stateless decoder)"
-./scripts/config --enable CONFIG_VIDEO_SUNXI_CEDRUS
+# NOTE: cedrus Kconfig is only sourced when CONFIG_VIDEO_SUNXI=y
+./scripts/config --enable CONFIG_VIDEO_SUNXI
+./scripts/config --module CONFIG_VIDEO_SUNXI_CEDRUS
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 grep -q '^CONFIG_VIDEO_SUNXI_CEDRUS=m' .config \
   || { echo "FATAL: CONFIG_VIDEO_SUNXI_CEDRUS did not stick in .config" >&2; exit 1; }

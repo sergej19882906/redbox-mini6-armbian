@@ -10,8 +10,11 @@ on:
       - 'scripts/**'
       - 'android/tools/**'
       - 'android/btusb/**'
+      - 'android/btvendor/**'
       - 'wifi/xradio/**'
-      - '.github/workflows/check.yml'
+      - 'checksums/**'
+      - 'docs/**'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
@@ -49,6 +52,56 @@ jobs:
                   print('FAIL', f, '-', e)
           sys.exit(1 if bad else 0)
           EOF
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bash syntax check (all scripts)
+        run: |
+          for f in scripts/*.sh scripts/post-install/*.sh android/btusb/build.sh wifi/xradio/build.sh; do
+            bash -n "$f" || { echo "::error::$f has syntax errors"; exit 1; }
+          done
+          echo "all scripts parse OK"
+      - name: Python compile (tools + new scripts)
+        run: python3 -m py_compile android/tools/*.py scripts/hw-matrix.py scripts/update-changelog.py scripts/update-pages.py
+      - name: Verify module/binary sha256 sidecars
+        run: |
+          # xradio sidecar содержит только хеш (без имени файла) — сверяем вручную
+          want=$(awk '{print $1}' wifi/xradio/xradio_wlan.ko.sha256)
+          have=$(sha256sum wifi/xradio/xradio_wlan.ko | awk '{print $1}')
+          [ "$want" = "$have" ] || { echo "::error::xradio_wlan.ko sha256 mismatch"; exit 1; }
+          echo "OK  wifi/xradio/xradio_wlan.ko ($have)"
+          (cd android/btvendor && sha256sum -c libbt-vendor.so.sha256)
+      - name: Verify XR819 firmware blobs present and non-empty
+        run: |
+          for f in wifi/xradio/firmware/boot_xr819.bin wifi/xradio/firmware/fw_xr819.bin wifi/xradio/firmware/sdd_xr819.bin; do
+            [ -s "$f" ] || { echo "::error::missing or empty $f"; exit 1; }
+            echo "OK  $f ($(stat -c%s "$f") bytes)"
+          done
+      - name: Validate checksums/ sidecar format and self-consistency
+        run: |
+          for f in checksums/*.sha256; do
+            base=$(basename "$f" .sha256)
+            line=$(cat "$f")
+            echo "$line" | grep -qE "^[0-9a-f]{64}  ${base//./\\.}$" \
+              || { echo "::error::$f does not contain '<sha256>  $base'"; exit 1; }
+            echo "OK  $f"
+          done
+      - name: Functional test of verify-release.sh (OK and FAIL paths)
+        run: |
+          t=$(mktemp -d)
+          echo "dummy image payload" > "$t/redbox-test-20260101.img.xz"
+          sha256sum "$t/redbox-test-20260101.img.xz" | sed 's|  .*/|  |' > "$t/redbox-test-20260101.img.xz.sha256"
+          bash scripts/verify-release.sh "$t" || { echo "::error::verify-release.sh failed on valid file"; exit 1; }
+          echo "corrupted" >> "$t/redbox-test-20260101.img.xz"
+          if bash scripts/verify-release.sh "$t" 2>/dev/null; then
+            echo "::error::verify-release.sh did not detect corruption"; exit 1
+          else
+            echo "corruption correctly detected"
+          fi
+          rm -rf "$t"
 
   dts-guard:
     runs-on: ubuntu-latest

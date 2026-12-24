@@ -9,7 +9,8 @@
   [v6.18.40 (stable, kernel.org)](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tag/?h=v6.18.40)
   (зеркало: [gregkh/linux, тег v6.18.40](https://github.com/gregkh/linux/tree/v6.18.40)) — параметры в
   [`.github/workflows/armbian.yml`](.github/workflows/armbian.yml). Свой DTB инъектируется после сборки
-  (`scripts/inject-dtb.sh`, исходник `dts/sun50i-h6-redbox-mini6.dts`, сборка DTB — секция в [README](README.md)).
+  (`scripts/inject-dtb.sh`, исходник `dts/sun50i-h6-redbox-mini6.dts`, сборка DTB — секция в [README](README.md)),
+  затем — автонастройка первого старта (`scripts/inject-first-run.sh`: zram-swap, CEC re-init, ИК-карта).
 - **LibreELEC**: [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreELEC.tv), тег `12.95.1`,
   устройство `tanix-tx6`; DTB — `scripts/inject-le-dtb.sh`.
 - **mpv с v4l2-request**: `scripts/build-mpv-v4l2req.sh` + патчи `patches/ffmpeg-v4l2request/`.

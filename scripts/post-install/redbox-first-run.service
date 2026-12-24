@@ -1,0 +1,12 @@
+[Unit]
+Description=Redbox Mini 6 first-run setup (zram, CEC, IR)
+After=multi-user.target armbian-first-run.service
+Wants=armbian-first-run.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/redbox-first-run.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

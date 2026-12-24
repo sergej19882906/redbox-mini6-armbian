@@ -1,0 +1,91 @@
+name: Nightly minimal build (build smoke test)
+
+# Ночная сборка minimal-образа: ловит регрессии сборки/скриптов до релиза.
+# Артефакты только в Actions, к релизам не привязывается.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-minimal
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+                      /usr/local/.ghc /usr/local/share/boost /usr/lib/jvm \
+                      /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af || true
+          df -h /
+
+      - name: Build Armbian minimal (same params as release pipeline)
+        run: |
+          if [ "$(uname -m)" = "x86_64" ]; then
+            docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+          fi
+          git clone --depth=1 --branch v26.8.0-trunk.424 https://github.com/armbian/build.git /tmp/armbian-build
+          cd /tmp/armbian-build
+          printf '\n# H6 reboot workaround: dwmac-sun8i as module (unloaded at reboot)\nCONFIG_DWMAC_SUN8I=m\n' \
+            >> config/kernel/linux-sunxi64-current.config
+          rc=0
+          sudo -E ./compile.sh build BOARD=tanix-tx6 BRANCH=current RELEASE=trixie BUILD_MINIMAL=yes BUILD_DESKTOP=no KERNELBRANCH=tag:v6.18.40 KERNEL_CONFIGURE=no 2>&1 | tee compile.log || rc=$?
+          sudo chown -R runner:runner output
+          ls -lh output/images/
+          if [ "$rc" -ne 0 ] || [ -z "$(ls output/images/*.img 2>/dev/null)" ]; then
+            echo "## Nightly Armbian build FAILED (rc=$rc)" >> "$GITHUB_STEP_SUMMARY"
+            tail -n 120 compile.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Inject Redbox Mini 6 DTB + first-run automation
+        run: |
+          shopt -s nullglob
+          imgs=(/tmp/armbian-build/output/images/*.img)
+          [ ${#imgs[@]} -ge 1 ] || { echo "::error::no .img found"; exit 1; }
+          for f in "${imgs[@]}"; do
+            sudo bash scripts/inject-dtb.sh "$f"
+            sudo bash scripts/inject-first-run.sh "$f"
+          done
+
+      - name: Compress and checksum
+        run: |
+          shopt -s nullglob
+          imgs=(/tmp/armbian-build/output/images/*.img)
+          [ ${#imgs[@]} -ge 1 ] || { echo "::error::no .img found"; exit 1; }
+          mkdir -p /tmp/nightly
+          stamp=$(date +%Y%m%d)
+          for f in "${imgs[@]}"; do
+            out="/tmp/nightly/redbox-mini6-minimal-nightly-${stamp}.img.xz"
+            timeout -k 30 1500 xz -T2 -1 -c "$f" > "$out" \
+              || { echo "::error::xz failed or timed out"; exit 1; }
+            sha256sum "$out" | sed 's|  .*/|  |' | tee "/tmp/nightly/redbox-mini6-minimal-nightly-${stamp}.sha256"
+          done
+          ls -lh /tmp/nightly
+
+      - name: Upload nightly artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-minimal
+          path: /tmp/nightly/
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload build log (best-effort)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-build-log
+          path: /tmp/armbian-build/compile.log
+          if-no-files-found: ignore

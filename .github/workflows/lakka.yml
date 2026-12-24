@@ -1,4 +1,6 @@
 name: "Lakka (RetroArch) for Redbox Mini 6 (v1)"
+# SHA-only mode (commit message LAKKA-SHA:) recomputes the checksum sidecar of the
+# existing Lakka asset and refreshes the release body (incl. the LibreELEC row).
 
 on:
   workflow_dispatch:

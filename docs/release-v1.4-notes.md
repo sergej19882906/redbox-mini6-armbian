@@ -88,6 +88,14 @@
 [/LIST]
 Armbian рекомендует: [B]armbian-config[/B] → System → Swap → zram (обязательно на 1 ГБ RAM).
 
+[B]Lakka 6.1 (SD-карта):[/B]
+[LIST=1]
+[*]Скачать [B]redbox-mini6-lakka-20261221.img.gz[/B] и проверить контрольную сумму ([B]sha256sum -c redbox-mini6-lakka-20261221.img.gz.sha256[/B])
+[*]Записать как есть, без распаковки: Rufus/Etcher понимают .gz напрямую — или распаковать [B]gunzip redbox-mini6-lakka-20261221.img.gz[/B] и записать .img
+[*]Ручной вариант: [B]gunzip -c redbox-mini6-lakka-20261221.img.gz > /dev/sdX[/B] (или dd от .img, как выше)
+[*]Вставить в приставку, загрузиться: RetroArch стартует сразу, управление — ИК-пульт, USB-геймпад или клавиатура
+[/LIST]
+
 [B]Android TV 1.2 (eMMC, через USB):[/B]
 [LIST=1]
 [*]Скачать .img.xz, проверить sha256 ([B]4ee39547…7235[/B]) и распаковать: [B]xz -d redbox-atv-1.2-20261208.img.xz[/B]

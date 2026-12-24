@@ -148,7 +148,7 @@ make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- prepare
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare
 make -C "$KSRC" M="drivers/staging/media/sunxi/cedrus" \
   ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KBUILD_MODPOST_WARN=1 modules
-CEDRUS_KO=$(find drivers/staging/media/sunxi/cedrus -name 'cedrus*.ko' -print -quit)
+CEDRUS_KO=$(find drivers/staging/media/sunxi/cedrus -name '*cedrus*.ko' -print -quit)
 [ -n "$CEDRUS_KO" ] || { echo "cedrus build produced no .ko" >&2; exit 1; }
 CEDRUS_VER=$(modinfo -F vermagic "$CEDRUS_KO")
 echo "   cedrus vermagic: $CEDRUS_VER"

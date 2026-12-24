@@ -33,7 +33,13 @@ cleanup() {
 }
 
 command -v losetup >/dev/null || { echo "losetup not found" >&2; exit 1; }
-command -v mount.btrfs >/dev/null || { echo "btrfs-progs is required" >&2; exit 1; }
+if ! command -v mount.btrfs >/dev/null && ! command -v btrfs >/dev/null; then
+  echo "btrfs-progs missing - installing"
+  apt-get update -qq && apt-get install -y -qq btrfs-progs
+fi
+command -v mount.btrfs >/dev/null || command -v btrfs >/dev/null \
+  || { echo "btrfs-progs still missing after install attempt" >&2; exit 1; }
+echo "   tools: $(command -v mount.btrfs || command -v btrfs)"
 command -v aarch64-linux-gnu-gcc >/dev/null || { echo "gcc-aarch64-linux-gnu is required" >&2; exit 1; }
 [ -f "$DTB" ] || { echo "DTB not found: $DTB" >&2; exit 1; }
 [ "$(id -u)" = "0" ] || { echo "must run as root (losetup/mount)" >&2; exit 1; }

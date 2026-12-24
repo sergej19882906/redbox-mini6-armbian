@@ -41,6 +41,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: armbian-build
@@ -739,5 +740,14 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" >/dev/null 2>&1 && echo "cleaned part asset $id" || true
           done
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+          # yandex-mirror triggers only on release: published - dispatch it manually
+          # since assets of an already published release were just updated
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -q true; then
+            echo "release $RELEASE_TAG is a draft - mirror will run automatically on publish"
+          elif gh workflow run yandex-mirror.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$RELEASE_TAG"; then
+            echo "yandex-mirror dispatched for $RELEASE_TAG"
+          else
+            echo "::warning::could not dispatch yandex-mirror - run it manually (Actions > yandex-mirror)"
+          fi
 
 # ci: rerun minimal delivery (2026-12-05)

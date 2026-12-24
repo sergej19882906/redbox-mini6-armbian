@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   lakka:
@@ -148,3 +149,18 @@ jobs:
         run: |
           python3 scripts/update-release-body.py "$RELEASE_TAG" \
             "$ASSET" "$(awk '{print $1}' "$SHAFILE")"
+
+      - name: Dispatch yandex-mirror (release assets changed)
+        if: steps.gate.outputs.skip != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # yandex-mirror triggers only on release: published - dispatch it manually
+          # since assets of an already published release were just updated
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -q true; then
+            echo "release $RELEASE_TAG is a draft - mirror will run automatically on publish"
+          elif gh workflow run yandex-mirror.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$RELEASE_TAG"; then
+            echo "yandex-mirror dispatched for $RELEASE_TAG"
+          else
+            echo "::warning::could not dispatch yandex-mirror - run it manually (Actions > yandex-mirror)"
+          fi

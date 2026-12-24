@@ -108,7 +108,8 @@ def main():
             f"| `{vl_asset}` | {human_size(vl_assets[0]['size'])} "
             "| Velvet OS (Debian 13 trixie, XFCE, \u044f\u0434\u0440\u043e 6.18.34) \u2014 u-boot Tanix TX6 "
             "+ DTB Redbox Mini 6 (mem=1024M) + **Wi-Fi XR819** (\u043c\u043e\u0434\u0443\u043b\u044c \u0441\u043e\u0431\u0440\u0430\u043d \u043f\u043e\u0434 \u044f\u0434\u0440\u043e \u043e\u0431\u0440\u0430\u0437\u0430 "
-            "\u0438 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d \u0432 rootfs). Ethernet/\u0418\u041a/USB \u2014 \u0434\u0430 |"
+            "\u0438 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d \u0432 rootfs) + **cedrus + mpv (hwdec=v4l2request)**. "
+            "Ethernet/\u0418\u041a/USB \u2014 \u0434\u0430 |"
         )
         body = re.sub(r"^\| `redbox-mini6-velvet-[^\|\n]*\|.*\|\n", "", body, flags=re.M)
         lines = body.split("\n")
@@ -119,9 +120,12 @@ def main():
         vl_bullet = (
             "- **Velvet OS (Debian 13 trixie)** \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d \u0432 \u0440\u0435\u043b\u0438\u0437: XFCE \u043d\u0430 \u044f\u0434\u0440\u0435 6.18.34, "
             "u-boot Tanix TX6, DTB Redbox Mini 6 (mem=1024M), **Wi-Fi XR819** \u0432\u0441\u0442\u0440\u043e\u0435\u043d "
-            "(\u043c\u043e\u0434\u0443\u043b\u044c \u0441\u043e\u0431\u0440\u0430\u043d \u043f\u043e\u0434 \u044f\u0434\u0440\u043e \u043e\u0431\u0440\u0430\u0437\u0430)."
+            "(\u043c\u043e\u0434\u0443\u043b\u044c \u0441\u043e\u0431\u0440\u0430\u043d \u043f\u043e\u0434 \u044f\u0434\u0440\u043e \u043e\u0431\u0440\u0430\u0437\u0430), "
+            "**\u0432\u0438\u0434\u0435\u043e\u0434\u0435\u043a\u043e\u0434\u0435\u0440 cedrus + mpv \u0441 \u0430\u043f\u043f\u0430\u0440\u0430\u0442\u043d\u044b\u043c \u0434\u0435\u043a\u043e\u0434\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435\u043c** (hwdec=v4l2request)."
         )
-        if "## \u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0435\u043b\u0438\u0437\u0430" in body and vl_bullet not in body:
+        if re.search(r"^- \*\*Velvet OS \(Debian 13 trixie\)\*\*[\s\S]*?(?=\n- |\n\n|\n## )", body, re.M):
+            body = re.sub(r"^- \*\*Velvet OS \(Debian 13 trixie\)\*\*[^\n]*\n", vl_bullet + "\n", body, flags=re.M)
+        elif "## \u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0435\u043b\u0438\u0437\u0430" in body:
             body = body.replace("## \u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0435\u043b\u0438\u0437\u0430", vl_bullet + "\n\n## \u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0435\u043b\u0438\u0437\u0430", 1)
 
         vl_sidecar = release_asset_text(rel, vl_asset + ".sha256", token)

@@ -197,7 +197,6 @@ jobs:
 
       - name: Dispatch yandex-mirror (release assets changed)
         if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
-        if: steps.gate.outputs.skip != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

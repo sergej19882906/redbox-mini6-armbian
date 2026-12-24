@@ -100,6 +100,38 @@ def main():
     else:
         body += f"\n```\n{checksum}\n```\n"
 
+    # --- Velvet OS row: refresh to the current velvet asset (placed after Lakka)
+    vl_assets = [a for a in rel.get("assets", []) if re.match(r"redbox-mini6-velvet-\d{8}\.img\.gz$", a["name"])]
+    if vl_assets:
+        vl_asset = vl_assets[0]["name"]
+        vl_row = (
+            f"| `{vl_asset}` | {human_size(vl_assets[0]['size'])} "
+            "| Velvet OS (Debian 13 trixie, XFCE, \u044f\u0434\u0440\u043e 6.18.34) \u2014 u-boot Tanix TX6 "
+            "+ DTB Redbox Mini 6 (mem=1024M) + **Wi-Fi XR819** (\u043c\u043e\u0434\u0443\u043b\u044c \u0441\u043e\u0431\u0440\u0430\u043d \u043f\u043e\u0434 \u044f\u0434\u0440\u043e \u043e\u0431\u0440\u0430\u0437\u0430 "
+            "\u0438 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d \u0432 rootfs). Ethernet/\u0418\u041a/USB \u2014 \u0434\u0430 |"
+        )
+        body = re.sub(r"^\| `redbox-mini6-velvet-[^\|\n]*\|.*\|\n", "", body, flags=re.M)
+        lines = body.split("\n")
+        last_row = max(i for i, l in enumerate(lines) if l.startswith("| `"))
+        lines.insert(last_row + 1, vl_row)
+        body = "\n".join(lines)
+
+        vl_bullet = (
+            "- **Velvet OS (Debian 13 trixie)** \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d \u0432 \u0440\u0435\u043b\u0438\u0437: XFCE \u043d\u0430 \u044f\u0434\u0440\u0435 6.18.34, "
+            "u-boot Tanix TX6, DTB Redbox Mini 6 (mem=1024M), **Wi-Fi XR819** \u0432\u0441\u0442\u0440\u043e\u0435\u043d "
+            "(\u043c\u043e\u0434\u0443\u043b\u044c \u0441\u043e\u0431\u0440\u0430\u043d \u043f\u043e\u0434 \u044f\u0434\u0440\u043e \u043e\u0431\u0440\u0430\u0437\u0430)."
+        )
+        if "## \u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0435\u043b\u0438\u0437\u0430" in body and vl_bullet not in body:
+            body = body.replace("## \u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0435\u043b\u0438\u0437\u0430", vl_bullet + "\n\n## \u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0435\u043b\u0438\u0437\u0430", 1)
+
+        vl_sidecar = release_asset_text(rel, vl_asset + ".sha256", token)
+        if vl_sidecar:
+            vl_sha = vl_sidecar.split()[0]
+            body = re.sub(r"^[0-9a-f]{64}  redbox-mini6-velvet-\d{8}\.img\.gz\n", "", body, flags=re.M)
+            m = re.search(r"(```\n(?:[0-9a-f]{64}  .+\n)+)`{3}", body)
+            if m:
+                body = body.replace(m.group(1), m.group(1) + f"{vl_sha}  {vl_asset}\n")
+
     api(
         f"https://api.github.com/repos/{repo}/releases/{rel['id']}",
         token,

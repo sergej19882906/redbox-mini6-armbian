@@ -68,8 +68,18 @@ jobs:
             echo "Velvet asset missing - build"
           fi
 
+      - name: Mode (full build vs sha-only sidecar refresh)
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && grep -q 'VELVET-SHA:' <<< "${{ github.event.head_commit.message }}"; then
+            echo "mode=sha_only" >> "$GITHUB_OUTPUT"
+            echo "sha-only mode: recompute sidecar from the existing asset"
+          else
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Free disk space
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
                       /usr/local/.ghc /usr/local/share/boost /usr/lib/jvm \
@@ -78,14 +88,14 @@ jobs:
           df -h /
 
       - name: Install build tools
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq btrfs-progs \
             gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
 
       - name: Download upstream Velvet OS allwinner_h6 image
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           cd /tmp
           gh release download "$VELVET_RELEASE" --repo velvet-os/imagebuilder-testimages \
@@ -98,7 +108,7 @@ jobs:
           echo "VELVET_IMG=/tmp/$IMG" >> "$GITHUB_ENV"
 
       - name: Download Tanix TX6 u-boot
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           cd /tmp
           gh release download "$UBOOT_RELEASE" --repo hexdump0815/u-boot-misc \
@@ -108,21 +118,38 @@ jobs:
           echo "UBOOT_DD=/tmp/boot-tanix_tx6-aarch64.dd" >> "$GITHUB_ENV"
 
       - name: Patch image (u-boot TX6 + DTB + mem=1024M + XR819 Wi-Fi)
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           sudo UBOOT_DD="$UBOOT_DD" bash scripts/build-velvet.sh "$VELVET_IMG"
           df -h /
 
+      - name: Refresh checksum sidecar (sha-only mode)
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'sha_only'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp
+          ASSET=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json assets --jq '[.assets[].name] | map(select(test("^redbox-mini6-velvet-[0-9]{8}\\.img\\.gz$"))) | .[0]')
+          [ -n "$ASSET" ] || { echo "::error::no velvet asset on $RELEASE_TAG"; exit 1; }
+          echo "recomputing sidecar for $ASSET"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --clobber --dir /tmp
+          sha256sum "$ASSET" > "$ASSET.sha256"
+          cat "$ASSET.sha256"
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+          echo "SHAFILE=$ASSET.sha256" >> "$GITHUB_ENV"
+
       - name: Compress and checksum
-        if: steps.gate.outputs.skip != 'yes'
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         run: |
           cd /tmp
           DATE=$(date -u +%Y%m%d)
           ASSET="$PREFIX-$DATE.img.gz"
           echo "compressing $(stat -c '%s' "$VELVET_IMG") bytes -> $ASSET"
           gzip -6 -c "$VELVET_IMG" > "/tmp/$ASSET"
-          sha256sum "/tmp/$ASSET" > "/tmp/$ASSET.sha256"
-          sha256sum -c "/tmp/$ASSET.sha256"
+          # relative filename in the sidecar (no /tmp/ prefix) so sha256sum -c works for users
+          sha256sum "$ASSET" > "$ASSET.sha256"
+          sha256sum -c "$ASSET.sha256"
           ls -lh "/tmp/$ASSET" "/tmp/$ASSET.sha256"
           echo "ASSET=$ASSET" >> "$GITHUB_ENV"
           echo "SHAFILE=$ASSET.sha256" >> "$GITHUB_ENV"
@@ -132,6 +159,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "${{ steps.mode.outputs.mode }}" = "sha_only" ]; then
+            ok=0
+            for i in $(seq 1 5); do
+              timeout 900 gh release upload "$RELEASE_TAG" "/tmp/$SHAFILE" \
+                --repo "$GITHUB_REPOSITORY" --clobber && { ok=1; break; }
+              echo "retry upload $i $(date -u +%T)"; sleep 30
+            done
+            [ "$ok" = "1" ] || { echo "::error::upload failed after retries"; exit 1; }
+            exit 0
+          fi
           ok=0
           for i in $(seq 1 5); do
             timeout 900 gh release upload "$RELEASE_TAG" "/tmp/$ASSET" "/tmp/$SHAFILE" \
@@ -148,7 +185,17 @@ jobs:
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --json assets --jq '.assets[] | "\(.name)\t\(.size)"'
 
+      - name: Update release body (Velvet row + checksum)
+        if: steps.gate.outputs.skip != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y -qq python3 >/dev/null 2>&1 || true
+          SHA=$(cut -d' ' -f1 "/tmp/$SHAFILE")
+          python3 scripts/update-release-body.py "$RELEASE_TAG" "$ASSET" "$SHA"
+
       - name: Dispatch yandex-mirror (release assets changed)
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
         if: steps.gate.outputs.skip != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}

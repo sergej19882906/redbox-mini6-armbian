@@ -123,12 +123,17 @@ make -C "$KSRC" M="$B" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KBUILD_MODPOS
 KO="$B/xradio_wlan.ko"
 [ -f "$KO" ] || { echo "module build produced no xradio_wlan.ko" >&2; exit 1; }
 
+REFMOD=$(find "$MNT_ROOT/lib/modules/$KVER" -name '*.ko' -print -quit)
+[ -n "$REFMOD" ] || { echo "no reference module in rootfs" >&2; exit 1; }
+REFVER=$(modinfo -F vermagic "$REFMOD")
 OURS=$(modinfo -F vermagic "$KO")
-echo "   built vermagic: $OURS"
-if [ "$OURS" != "$KVER" ]; then
-  echo "FATAL: vermagic mismatch - built '$OURS' != image kernel '$KVER'" >&2
+echo "   reference vermagic: $REFVER"
+echo "   built vermagic:     $OURS"
+if [ "$OURS" != "$REFVER" ]; then
+  echo "FATAL: vermagic mismatch - built '$OURS' != system '$REFVER'" >&2
   exit 1
 fi
+echo "   vermagic matches - OK"
 
 # ---- 5. install module + firmware into the rootfs ---------------------------
 echo ">> installing module and firmware into rootfs"

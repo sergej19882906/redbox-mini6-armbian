@@ -1,7 +1,7 @@
 # Release v1.4 notes
 
 [SIZE=5][B]Готовые образы для TV-приставки Redbox Mini 6 (v1) — релиз v1.4[/B][/SIZE]
-[SIZE=3]Armbian 26.8 (minimal / LXQt) + LibreELEC + Android TV — Allwinner H6, 1 ГБ RAM[/SIZE]
+[SIZE=3]Armbian 26.8 (minimal / LXQt) + LibreELEC + Lakka (RetroArch) + Android TV — Allwinner H6, 1 ГБ RAM[/SIZE]
 
 [SIZE=4][B]Что это[/B][/SIZE]
 Полноценные альтернативные прошивки для операторской приставки [B]Redbox Mini 6 v1[/B] (A1/Velcom, клон Tanix TX6).
@@ -14,6 +14,7 @@
 [LIST]
 [*][B]Исправлена перезагрузка[/B] — главная проблема v1.3. Причина: драйвер Ethernet dwmac-sun8i был встроен в ядро и оставлял сетевой контроллер активным на этапе shutdown. Теперь он собран модулем (CONFIG_DWMAC_SUN8I=m) и выгружается перед перезагрузкой — [B]reboot работает[/B] (проверено на железе).
 [*][B]HDMI-CEC[/B] — подтверждена работа на mainline-ядре через dw-hdmi-cec (CONFIG_DRM_DW_HDMI_CEC=m уже в ядре): пульт ТВ управляет приставкой и наоборот. Нюанс: после выкл/вкл ТВ CEC оживает после reboot бокса.
+[*][B]Lakka 6.1 (RetroArch) добавлен в релиз[/B] — ретро-консоль: RetroArch 1.22.2 на ядре 6.18.7, DTB Redbox Mini 6 (1 ГБ RAM, Ethernet AC200, ИК) + [B]Wi-Fi XR819 встроен[/B] (проверьте на железе)
 [*]Все Linux-образы пересобраны на ядре 6.18.40 с фиксами v1.3 (Wi-Fi XR819, Ethernet AC200, USB-питание) + reboot-фикс
 [*]LibreELEC 12.95.1 (LE13 Beta1) — актуальная база до выхода 13.0 stable. Обновление 24.12: [B]Wi-Fi XR819 встроен[/B] (драйвер xradio собран под ядро LE 7.3.4) — прошивка с Wi-Fi, нужен тест на железе
 [*]Android TV 1.2 теперь в сжатом виде: [B].img.xz (800 МБ вместо 1594 МБ)[/B] — перед прошивкой распаковать

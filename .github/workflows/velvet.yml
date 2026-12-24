@@ -37,6 +37,7 @@ jobs:
   velvet:
     if: >-
       github.event_name == 'workflow_dispatch'
+      || contains(github.event.head_commit.message, 'VELVET-SHA:')
       || contains(github.event.head_commit.message, 'VELVET:')
     runs-on: ubuntu-latest
     timeout-minutes: 120

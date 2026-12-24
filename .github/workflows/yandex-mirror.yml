@@ -5,7 +5,7 @@ on:
   push:
     paths: ['.github/workflows/yandex-mirror.yml']
   schedule:
-    - cron: '17 6 * * *'   # daily retry: Yandex upload-traffic quota resets, skip-logic makes this cheap
+    - cron: '17 */3 * * *'   # retry every 3h: Yandex upload-traffic quota resets, skip-logic makes this cheap
   workflow_dispatch:
     inputs:
       tag:

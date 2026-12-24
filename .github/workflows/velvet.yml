@@ -97,6 +97,8 @@ jobs:
 
       - name: Download upstream Velvet OS allwinner_h6 image
         if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd /tmp
           gh release download "$VELVET_RELEASE" --repo velvet-os/imagebuilder-testimages \
@@ -110,6 +112,8 @@ jobs:
 
       - name: Download Tanix TX6 u-boot
         if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd /tmp
           gh release download "$UBOOT_RELEASE" --repo hexdump0815/u-boot-misc \

@@ -1,0 +1,164 @@
+name: "Velvet OS (Debian trixie) for Redbox Mini 6 (v1)"
+# Takes the upstream allwinner_h6 trixie image from velvet-os/imagebuilder-testimages,
+# swaps in the Tanix TX6 u-boot, injects the Redbox Mini 6 DTB, fixes mem=1024M
+# and bakes the XR819 Wi-Fi module (built against the exact image kernel).
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Target release tag"
+        required: false
+        default: "v1.4"
+      velvet_release:
+        description: "velvet-os/imagebuilder-testimages release tag"
+        required: false
+        default: "spring-2026-testimages"
+      uboot_release:
+        description: "hexdump0815/u-boot-misc release tag"
+        required: false
+        default: "260420-03"
+      force:
+        description: "Rebuild and replace even if a Velvet asset exists"
+        required: false
+        default: "no"
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: velvet-build
+  cancel-in-progress: false
+
+jobs:
+  velvet:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || contains(github.event.head_commit.message, 'VELVET:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.4' }}
+      VELVET_RELEASE: ${{ github.event.inputs.velvet_release || inputs.velvet_release || 'spring-2026-testimages' }}
+      UBOOT_RELEASE: ${{ github.event.inputs.uboot_release || inputs.uboot_release || '260420-03' }}
+      PREFIX: redbox-mini6-velvet
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gate (skip if the Velvet asset is already on the target release)
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FORCE="${{ inputs.force || 'no' }}"
+          if [ "${{ github.event_name }}" = "push" ] || [ "$FORCE" = "yes" ]; then
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+            echo "Build forced (push trigger or force=yes)"
+            exit 0
+          fi
+          names=$(timeout 60 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
+          if echo "$names" | grep -q "redbox-mini6-velvet-"; then
+            echo "skip=yes" >> "$GITHUB_OUTPUT"
+            echo "Velvet asset already on $RELEASE_TAG - skip"
+          else
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+            echo "Velvet asset missing - build"
+          fi
+
+      - name: Free disk space
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+                      /usr/local/.ghc /usr/local/share/boost /usr/lib/jvm \
+                      /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo docker image prune -af || true
+          df -h /
+
+      - name: Install build tools
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq btrfs-progs \
+            gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
+
+      - name: Download upstream Velvet OS allwinner_h6 image
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          cd /tmp
+          gh release download "$VELVET_RELEASE" --repo velvet-os/imagebuilder-testimages \
+            --pattern 'allwinner_h6-aarch64-*.img.gz' --clobber
+          IMG_GZ=$(ls -1 allwinner_h6-aarch64-*.img.gz | sort -V | tail -1)
+          echo "using $IMG_GZ"
+          gunzip -kf "$IMG_GZ"
+          IMG="${IMG_GZ%.gz}"
+          ls -lh "$IMG"
+          echo "VELVET_IMG=$IMG" >> "$GITHUB_ENV"
+
+      - name: Download Tanix TX6 u-boot
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          cd /tmp
+          gh release download "$UBOOT_RELEASE" --repo hexdump0815/u-boot-misc \
+            --pattern 'boot-tanix_tx6-aarch64.dd.gz' --clobber
+          gunzip -kf boot-tanix_tx6-aarch64.dd.gz
+          ls -lh boot-tanix_tx6-aarch64.dd
+          echo "UBOOT_DD=/tmp/boot-tanix_tx6-aarch64.dd" >> "$GITHUB_ENV"
+
+      - name: Patch image (u-boot TX6 + DTB + mem=1024M + XR819 Wi-Fi)
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          sudo -E bash scripts/build-velvet.sh "$VELVET_IMG"
+          df -h /
+
+      - name: Compress and checksum
+        if: steps.gate.outputs.skip != 'yes'
+        run: |
+          cd /tmp
+          DATE=$(date -u +%Y%m%d)
+          ASSET="$PREFIX-$DATE.img.gz"
+          echo "compressing $(stat -c '%s' "$VELVET_IMG") bytes -> $ASSET"
+          gzip -6 -c "$VELVET_IMG" > "/tmp/$ASSET"
+          sha256sum "/tmp/$ASSET" > "/tmp/$ASSET.sha256"
+          sha256sum -c "/tmp/$ASSET.sha256"
+          ls -lh "/tmp/$ASSET" "/tmp/$ASSET.sha256"
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+          echo "SHAFILE=$ASSET.sha256" >> "$GITHUB_ENV"
+
+      - name: Attach to release
+        if: steps.gate.outputs.skip != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ok=0
+          for i in $(seq 1 5); do
+            timeout 900 gh release upload "$RELEASE_TAG" "/tmp/$ASSET" "/tmp/$SHAFILE" \
+              --repo "$GITHUB_REPOSITORY" --clobber && { ok=1; break; }
+            echo "retry upload $i $(date -u +%T)"; sleep 30
+          done
+          [ "$ok" = "1" ] || { echo "::error::upload failed after retries"; exit 1; }
+          # delete any older Velvet assets (different date in the name)
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+              --jq ".assets[] | select(.name != \"$ASSET\" and .name != \"$SHAFILE\") | select(.name | test(\"^$PREFIX-\")) | .id"); do
+            echo "deleting stale asset id $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+          done
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json assets --jq '.assets[] | "\(.name)\t\(.size)"'
+
+      - name: Dispatch yandex-mirror (release assets changed)
+        if: steps.gate.outputs.skip != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # yandex-mirror triggers only on release: published - dispatch it manually
+          # since assets of an already published release were just updated
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -q true; then
+            echo "release $RELEASE_TAG is a draft - mirror will run automatically on publish"
+          elif gh workflow run yandex-mirror.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$RELEASE_TAG"; then
+            echo "yandex-mirror dispatched for $RELEASE_TAG"
+          else
+            echo "::warning::could not dispatch yandex-mirror - run it manually (Actions > yandex-mirror)"
+          fi

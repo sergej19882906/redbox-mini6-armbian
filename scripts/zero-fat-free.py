@@ -32,20 +32,32 @@ with open(IMG, "r+b") as f:
     data_start = reserved + nfats * fat_size + root_dir_sectors
     cluster_count = (total_sectors - data_start) // spc
     cluster_bytes = spc * bps
-    print(f"FAT: bps={bps} spc={spc} fat_size={fat_size} clusters={cluster_count} "
+
+    fat_bytes = fat_size * bps
+    if cluster_count >= 65525 and fat_bytes >= 4 * (cluster_count + 2):
+        fat_type = 32
+    elif fat_bytes >= 2 * (cluster_count + 2):
+        fat_type = 16
+    else:
+        fat_type = 12
+    print(f"FAT: type={fat_type} bps={bps} spc={spc} fat_size={fat_size} clusters={cluster_count} "
           f"cluster_bytes={cluster_bytes}")
 
     fat_offset = OFFSET + reserved * bps
     f.seek(fat_offset)
     fat = f.read(fat_size * bps)
 
+    def fat_entry(n):
+        if fat_type == 32:
+            return struct.unpack_from("<I", fat, n * 4)[0] & 0x0FFFFFFF
+        if fat_type == 16:
+            return struct.unpack_from("<H", fat, n * 2)[0]
+        v = struct.unpack_from("<H", fat, (n * 3) // 2)[0]
+        return (v >> 4) if n & 1 else (v & 0x0FFF)
+
     free_offsets = []
     for n in range(2, cluster_count + 2):
-        if fat_size * bps // 4 > n:  # FAT32
-            val = struct.unpack_from("<I", fat, n * 4)[0] & 0x0FFFFFFF
-        else:  # FAT16
-            val = struct.unpack_from("<H", fat, n * 2)[0]
-        if val == 0:
+        if fat_entry(n) == 0:
             free_offsets.append(OFFSET + data_start * bps + (n - 2) * cluster_bytes)
     print(f"free clusters: {len(free_offsets)} "
           f"({len(free_offsets) * cluster_bytes / 1048576:.0f} MiB)")

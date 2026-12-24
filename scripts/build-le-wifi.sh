@@ -160,9 +160,12 @@ python3 "$REPO_ROOT/scripts/zero-fat-free.py" "$IMG" "$OFFSET"
 
 echo ">> verify"
 mcopy -n "x:/SYSTEM.MD5" "$WORK/check.md5"
-grep -q "$NEWMD5" "$WORK/check.md5" && echo "   SYSTEM.MD5 verified on image"
+grep -q "$NEWMD5" "$WORK/check.md5" \
+  || { echo "::error::SYSTEM.MD5 on image does not contain the new md5 - aborting, image would be corrupt"; exit 1; }
+echo "   SYSTEM.MD5 verified on image"
 mcopy -n "x:/SYSTEM" "$WORK/check.system"
-cmp "$WORK/SYSTEM.new" "$WORK/check.system" && echo "   SYSTEM verified byte-for-byte"
+cmp "$WORK/SYSTEM.new" "$WORK/check.system" \
+  || { echo "::error::SYSTEM on image differs from the freshly built one - aborting, image would be corrupt"; exit 1; }
+echo "   SYSTEM verified byte-for-byte"
 echo "OK: XR819 module + firmware are inside the image"
 
-# resume trigger: see git history (le-ckpt-20261223-2226)

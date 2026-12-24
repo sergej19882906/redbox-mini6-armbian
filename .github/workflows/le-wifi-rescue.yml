@@ -1,0 +1,74 @@
+name: LE Wi-Fi rescue patch (from clean base artifact) # self-deletes after success
+
+on:
+  push:
+    paths:
+      - '.github/workflows/le-wifi-rescue.yml'
+      - 'scripts/build-le-wifi.sh'
+      - 'scripts/zero-fat-free.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  rescue:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'rescue patch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SRC_RUN: '51534581303'
+      TAG: 'v1.4'
+      PREFIX: libreelec-redbox-mini6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install patch tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mtools squashfs-tools \
+            gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev cpio
+
+      - name: Download clean (unpatched) base image from the build run artifact
+        run: |
+          rm -rf /tmp/base && mkdir -p /tmp/base
+          gh run download "$SRC_RUN" --repo "$GITHUB_REPOSITORY" -n "$PREFIX" -D /tmp/base
+          ls -lh /tmp/base/
+
+      - name: Bake XR819 Wi-Fi (fixed script, fatal verification)
+        run: |
+          f=$(ls /tmp/base/${PREFIX}-*.img.xz | head -1)
+          unxz -T0 -k "$f"
+          img="${f%.img.xz}.img"
+          bash scripts/build-le-wifi.sh "$img"
+          out="/tmp/${PREFIX}-$(date +%Y%m%d).img.xz"
+          xz -T0 -2 -c "$img" > "$out"
+          rm -f "$img"
+          sha256sum "$out" | sed 's|  .*/|  |' > "/tmp/${PREFIX}.sha256"
+          cat "/tmp/${PREFIX}.sha256"
+          ls -lh /tmp/${PREFIX}*
+
+      - name: Replace LE asset on the release
+        run: |
+          out="/tmp/${PREFIX}-$(date +%Y%m%d).img.xz"
+          ok=0
+          for i in 1 2 3 4 5; do
+            timeout 900 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --clobber "$out" "/tmp/${PREFIX}.sha256" && { ok=1; break; }
+            echo "retry upload $i $(date -u +%T)"; sleep 30
+          done
+          [ "$ok" = "1" ] || { echo "::error::upload failed after retries"; exit 1; }
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+      - name: Remove this rescue workflow (one-shot)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/le-wifi-rescue.yml
+          git commit -q -m "ci: remove LE Wi-Fi rescue workflow (one-shot patch applied)"
+          for i in 1 2 3; do
+            git push origin HEAD:main && break
+            echo "push retry $i"; sleep 10
+          done

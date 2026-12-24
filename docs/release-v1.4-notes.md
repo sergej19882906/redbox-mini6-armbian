@@ -28,7 +28,7 @@
 [*][B]libreelec-redbox-mini6-20261224.img.xz[/B] (168 МБ) — LibreELEC 12.95 (Kodi). Ethernet/CEC/ИК/USB — работают; [B]Wi-Fi XR819 встроен[/B] (драйвер xradio собран под ядро LE 7.3.4 и добавлен в SYSTEM — проверьте на железе: wlan0 должен появиться)
 [*][B]redbox-atv-1.2-20261208.img.xz[/B] (800 МБ) — [B]Android TV 9[/B] + root + USB Bluetooth (перед прошивкой: [B]xz -d[/B])
 [*][B]redbox-mini6-lakka-20261221.img.gz[/B] (900 МБ) — [B]Lakka 6.1 (RetroArch)[/B]: официальный образ Tanix TX6 + наш DTB (1 ГБ RAM, Ethernet AC200, ИК). Бонус-вариант «ретро-консоль»: полная скорость PSX/SNES/Mega Drive, Dreamcast/N64 — на грани. [B]Wi-Fi XR819 встроен[/B]: драйвер xradio собран под ядро Lakka 6.18.7 и добавлен в SYSTEM, прошивки в /usr/lib/firmware/xr819 (проверьте на железе: wlan0 должен появиться). Записывается как есть: gunzip → dd (или Rufus/Etcher понимают .gz)
-[*][B]redbox-mini6-velvet-20261224.img.gz[/B] (1736 МБ) — [B]Velvet OS[/B] (Debian 13 trixie, XFCE, ядро 6.18.34): u-boot Tanix TX6 + DTB Redbox Mini 6 (mem=1024M). [B]Wi-Fi XR819 встроен[/B]: модуль собран под ядро образа и добавлен в rootfs (проверьте на железе: wlan0 должен появиться). Ethernet/ИК/USB — работают. Записывается как .gz: gunzip → dd (или Rufus/Etcher понимают .gz)
+[*][B]redbox-mini6-velvet-20261224.img.gz[/B] (1753 МБ) — [B]Velvet OS[/B] (Debian 13 trixie, XFCE, ядро 6.18.34): u-boot Tanix TX6 + DTB Redbox Mini 6 (mem=1024M). [B]Wi-Fi XR819 встроен[/B]: модуль собран под ядро образа и добавлен в rootfs (проверьте на железе: wlan0 должен появиться). [B]Видеодекодер cedrus + mpv с аппаратным декодированием[/B] (hwdec=v4l2request, vo=gpu-next — конфиг уже в образе). Ethernet/ИК/USB — работают. Записывается как .gz: gunzip → dd (или Rufus/Etcher понимают .gz)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 
@@ -36,7 +36,7 @@
 [LIST]
 [*]minimal: [B]827abf38e6e030f35fd3293bbcf1dc2d52190ffea0e1cf8bcab5620693c4197c[/B]
 [*]Lakka 6.1 (.img.gz): [B]534397a1aa0ebe45185e2fe410067f115265fbe44e956d923ba96b198571e0b8[/B]
-[*]Velvet OS (.img.gz): [B]2c64bedbce94b7ea8ca9985a64ce0d7f4130a3fc905a83246df438a5baa68fa5[/B]
+[*]Velvet OS (.img.gz): [B]a4c97a43964e7a60cace165e468528b16865c3b9a7e6d3d87e5c6776847c6b37[/B]
 [*]lxqt: [B]eb1b15a147c6199ce220efbec0516c366437d83588a5b4d56d50441d207d0c02[/B]
 [*]LibreELEC: [B]b9baf9b7af9d64c6932c93fce61ee0ef57c5ae2b61f107b8b73787a50b0799a1[/B]
 [*]Android TV 1.2 (.img.xz): [B]4ee39547a0fdc9e2ff05f9e61bb8e45cc57f9a3c500cad88f80e6f4454cd7235[/B]
@@ -47,7 +47,7 @@
 [*]Ядро [B]6.18.40[/B] (mainline + патчи Armbian для sun50i-h6), драйвер Ethernet dwmac-sun8i модулем ([B]reboot-фикс[/B])
 [*]Собственный DTB [B]sun50i-h6-redbox-mini6.dtb[/B]: 1 ГБ RAM, [B]Ethernet AC200[/B] (i2c3 @ 0x10, pwm1 24 МГц), USB VBUS, светодиоды, кнопка питания, [B]Wi-Fi XR819[/B]
 [*]GPU Mali-T720 — [B]panfrost[/B] (рабочий стол ускоряется)
-[*]Видеодекодер [B]cedrus[/B] (V4L2) + [B]mpv с hwdec=v4l2request, vo=gpu-next[/B] — уже в образах
+[*]Видеодекодер [B]cedrus[/B] (V4L2) + [B]mpv с hwdec=v4l2request, vo=gpu-next[/B] — в образах Armbian (minimal/LXQt) и Velvet OS; в LibreELEC аппаратное декодирование — в самом Kodi (CedarX); в Lakka отдельного mpv нет
 [*]Bluetooth — любой USB-донгл (btusb), из коробки
 [/LIST]
 
@@ -76,7 +76,7 @@
 [*]redbox-mini6-minimal-20261206.img.xz — Armbian minimal (426 МБ)
 [*]redbox-mini6-lxqt-20261210.img.xz — Armbian LXQt (920 МБ)
 [*]libreelec-redbox-mini6-20261224.img.xz — LibreELEC + Wi-Fi (168 МБ)
-[*]redbox-mini6-velvet-20261224.img.gz — Velvet OS (Debian 13, XFCE) + Wi-Fi (1736 МБ)
+[*]redbox-mini6-velvet-20261224.img.gz — Velvet OS (Debian 13, XFCE) + Wi-Fi + mpv/cedrus (1753 МБ)
 [*]контрольные суммы *.sha256 рядом с каждым образом
 [/LIST]
 
@@ -121,7 +121,7 @@ Armbian рекомендует: [B]armbian-config[/B] → System → Swap → zr
 [LIST]
 [*]Запись Linux на SD [B]не трогает[/B] Android в eMMC — откат возможен всегда
 [*]Не прошивать OTA/прошивки от других приставок H6 (bootsplash другой, IR может отличаться)
-[*]mpv-аппаратное декодирование — только в Armbian-образах (minimal/LXQt): [I]mpv --hwdec=v4l2request file.mkv[/I], конфиг уже в образе (/etc/mpv/mpv.conf). В LibreELEC аппаратное декодирование — в самом Kodi, в Lakka/Velvet отдельного mpv нет (в Velvet можно поставить mpv из репозитория Debian, но без v4l2request-сборки)
+[*]mpv-аппаратное декодирование — в Armbian-образах (minimal/LXQt) и в Velvet OS: [I]mpv --hwdec=v4l2request file.mkv[/I], конфиг уже в образе (/etc/mpv/mpv.conf). В LibreELEC аппаратное декодирование — в самом Kodi (CedarX), в Lakka отдельного mpv нет
 [*]Android TV: после прошивки первый старт занимает 5–10 минут (оптимизация приложений) — это нормально
 [*]CEC: если после выкл/вкл ТВ пульт перестал работать — перезагрузите приставку
 [/LIST]

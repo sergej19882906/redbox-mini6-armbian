@@ -135,20 +135,41 @@ if [ "$OURS" != "$REFVER" ]; then
 fi
 echo "   vermagic matches - OK"
 
-# ---- 5. install module + firmware into the rootfs ---------------------------
+# ---- 5. cedrus V4L2 hw decoder ----------------------------------------------
+echo ">> enabling and building cedrus (V4L2 stateless decoder)"
+./scripts/config --enable CONFIG_VIDEO_SUNXI_CEDRUS
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+grep -q '^CONFIG_VIDEO_SUNXI_CEDRUS=m' .config \
+  || { echo "FATAL: CONFIG_VIDEO_SUNXI_CEDRUS did not stick in .config" >&2; exit 1; }
+make -C "$KSRC" M="drivers/staging/media/sunxi/cedrus" \
+  ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KBUILD_MODPOST_WARN=1 modules
+CEDRUS_KO=$(find drivers/staging/media/sunxi/cedrus -name 'cedrus*.ko' -print -quit)
+[ -n "$CEDRUS_KO" ] || { echo "cedrus build produced no .ko" >&2; exit 1; }
+CEDRUS_VER=$(modinfo -F vermagic "$CEDRUS_KO")
+echo "   cedrus vermagic: $CEDRUS_VER"
+if [ "$CEDRUS_VER" != "$REFVER" ]; then
+  echo "FATAL: cedrus vermagic mismatch - built '$CEDRUS_VER' != system '$REFVER'" >&2
+  exit 1
+fi
+echo "   cedrus built: $CEDRUS_KO"
+
+# ---- 6. install modules + firmware into the rootfs ---------------------------
 echo ">> installing module and firmware into rootfs"
 MODDIR="$MNT_ROOT/lib/modules/$KVER/kernel/drivers/net/wireless/xradio"
+CEDRUS_DIR="$MNT_ROOT/lib/modules/$KVER/kernel/drivers/staging/media/sunxi/cedrus"
 FIRMDIR="$MNT_ROOT/lib/firmware/xr819"
-mkdir -p "$MODDIR" "$FIRMDIR"
+mkdir -p "$MODDIR" "$CEDRUS_DIR" "$FIRMDIR"
 cp "$KO" "$MODDIR/xradio_wlan.ko"
+cp "$CEDRUS_KO" "$CEDRUS_DIR/"
 cp "$REPO_ROOT"/wifi/xradio/firmware/{fw,boot,sdd}_xr819.bin "$FIRMDIR"/
 depmod -b "$MNT_ROOT" "$KVER"
 grep -q '^alias sdio:' "$MNT_ROOT/lib/modules/$KVER/modules.alias" \
   || { echo "::warning::no sdio alias in modules.alias" >&2; }
 echo "   module installed: $MODDIR/xradio_wlan.ko"
+echo "   cedrus installed: $CEDRUS_DIR/$(basename "$CEDRUS_KO")"
 echo "   firmware installed: $FIRMDIR/"
 
-# ---- 6. boot partition: DTB + extlinux --------------------------------------
+# ---- 7. boot partition: DTB + extlinux --------------------------------------
 echo ">> installing Redbox Mini 6 DTB and patching extlinux.conf"
 cp "$DTB" "$MNT_BOOT/dtb-$KVER/sun50i-h6-redbox-mini6.dtb"
 CONF="$MNT_BOOT/extlinux/extlinux.conf"

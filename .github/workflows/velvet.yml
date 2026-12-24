@@ -124,6 +124,19 @@ jobs:
           sudo UBOOT_DD="$UBOOT_DD" bash scripts/build-velvet.sh "$VELVET_IMG"
           df -h /
 
+      - name: Restore cached mpv + FFmpeg v4l2request
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
+        uses: actions/cache@v4
+        with:
+          path: /tmp/mpv-v4l2req.tar.gz
+          key: mpv-v4l2req-ffmpeg-v4l2request-mpv-0.42.0-v2
+
+      - name: Install mpv with v4l2-request hwdec into image
+        if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
+        run: |
+          sudo bash scripts/install-mpv-hwdec.sh "$VELVET_IMG"
+          df -h /
+
       - name: Refresh checksum sidecar (sha-only mode)
         if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'sha_only'
         env:

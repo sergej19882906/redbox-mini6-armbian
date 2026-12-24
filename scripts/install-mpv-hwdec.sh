@@ -27,16 +27,20 @@ mount_root() {
         [ -b "${LOOP}p1" ] || [ -b "${LOOP}p2" ] && break
         sleep 1
     done
-    if [ -b "${LOOP}p1" ]; then
-        mount "${LOOP}p1" "$ROOT"
-        echo "rootfs mounted from ${LOOP}p1"
-        return 0
-    fi
-    if [ -b "${LOOP}p2" ]; then
-        mount "${LOOP}p2" "$ROOT"
-        echo "rootfs mounted from ${LOOP}p2"
-        return 0
-    fi
+    # find the rootfs partition: try p1..p4, pick the one with /etc/os-release
+    # (Armbian: p1/p2 is rootfs; Velvet: p1 is ext4 boot, p2 is btrfs rootfs)
+    for part in 1 2 3 4; do
+        DEV="${LOOP}p${part}"
+        [ -b "$DEV" ] || continue
+        if mount -o ro "$DEV" "$ROOT" 2>/dev/null; then
+            if [ -f "$ROOT/etc/os-release" ]; then
+                mount -o remount,rw "$DEV" "$ROOT" 2>/dev/null || { umount "$ROOT"; mount "$DEV" "$ROOT"; }
+                echo "rootfs mounted from $DEV"
+                return 0
+            fi
+            umount "$ROOT" 2>/dev/null || true
+        fi
+    done
     echo "no loop partitions device nodes, falling back to offset mount" >&2
     sfdisk -d "$IMG" >&2 || true
     START=$(sfdisk -d "$IMG" 2>/dev/null | grep -m1 'start=' | grep -o 'start= *[0-9]*' | tr -dc '0-9')

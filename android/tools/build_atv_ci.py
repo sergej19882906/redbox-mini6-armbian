@@ -34,6 +34,8 @@ with open(IMG, 'rb') as src:
         if not name or not all(32 <= ord(c) < 127 for c in name):
             break
         stored, orig, off = struct.unpack_from('<QQQ', e, 292)
+        if off >= os.path.getsize(IMG) or stored > os.path.getsize(IMG):
+            break
         fo.append((name, stored, orig, off))
         i += 1
     for name, stored, orig, off in fo:

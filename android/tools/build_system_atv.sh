@@ -75,6 +75,12 @@ if [ -f "$DIR/privacy.prop" ]; then
   sudo tee -a "$m/system/build.prop" < "$DIR/privacy.prop" >/dev/null
   echo "+ privacy.prop -> /system/build.prop"
 fi
+# версия образа ATV
+sudo tee -a "$m/system/build.prop" >/dev/null <<'PROP'
+ro.redbox.atv.version=1.3
+ro.redbox.build.date=$(date -u +%Y%m%d)
+PROP
+echo "+ ATV version 1.3 -> /system/build.prop"
 
 # 5. USB-Ethernet модули
 if [ -d "$USBETH" ]; then

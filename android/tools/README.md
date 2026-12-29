@@ -137,3 +137,7 @@ image_size == filesize, все 8 V-сумм OK, bootimg pagesize 2048, ramdisk
 5. Меньше размер: `cleanup.list` (видео/обои/звуки из /system).
 6. Сборка: `build_system_atv.sh <system_raw> <vendor_raw> <staging> <out>` — debugfs-апдейт + repack в sparse.
 7. CI: job `atv-verify` в check.yml — verify12.py против свежего ATV-ассета релиза (ATV_SKIP_ORIG=1).
+
+### Версионирование ATV 1.3
+- Имя образа по умолчанию: `redbox-atv-1.3-<YYYYMMDD>.img` (assemble_lc.py, verify12.py).
+- Внутри образа: `ro.redbox.atv.version=1.3`, `ro.redbox.build.date=<YYYYMMDD>` в /system/build.prop (build_system_atv.sh).

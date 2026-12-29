@@ -1,6 +1,6 @@
 import struct, os, hashlib
 
-IMG = os.environ.get('ATV_IMG', 'redbox-atv-1.2-20261204.img')
+IMG = os.environ.get('ATV_IMG', 'redbox-atv-1.3.img')
 SKIP_ORIG = os.environ.get('ATV_SKIP_ORIG') == '1'
 f = open(IMG, 'rb')
 h = f.read(1024)

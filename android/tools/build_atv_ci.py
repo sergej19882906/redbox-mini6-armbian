@@ -30,7 +30,9 @@ with open(IMG, 'rb') as src:
         e = src.read(1024)
         if len(e) < 1024 or e[36:100].split(b'\x00')[0] == b'':
             break
-        name = e[36:100].split(b'\x00')[0].decode()
+        name = e[36:100].split(b'\x00')[0].decode('ascii', 'ignore')
+        if not name or not all(32 <= ord(c) < 127 for c in name):
+            break
         stored, orig, off = struct.unpack_from('<QQQ', e, 292)
         fo.append((name, stored, orig, off))
         i += 1

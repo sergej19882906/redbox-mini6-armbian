@@ -10,7 +10,7 @@ REPL = {
     'system.fex': 'system_new_lc.fex',
     'vendor.fex': 'vendor_new_lc.fex',
 }
-DST = sys.argv[1] if len(sys.argv) > 1 else 'redbox-atv-1.2-20261204.img'
+DST = sys.argv[1] if len(sys.argv) > 1 else 'redbox-atv-1.3.img'
 
 src = open(ORIG, 'rb')
 header = src.read(1024)

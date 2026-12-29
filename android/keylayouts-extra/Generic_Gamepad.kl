@@ -1,0 +1,11 @@
+# Generic USB/BT gamepad (ATV 1.3): AOSP Generic.kl расширен кнопками геймпада.
+key 304 BUTTON_A      A
+key 305 BUTTON_B      BACK
+key 307 BUTTON_X      X
+key 308 BUTTON_Y      Y
+key 310 BUTTON_L1     DPAD_LEFT
+key 311 BUTTON_R1     DPAD_RIGHT
+key 314 DPAD_LEFT     DPAD_LEFT
+key 315 DPAD_RIGHT    DPAD_RIGHT
+key 316 DPAD_UP       DPAD_UP
+key 317 DPAD_DOWN     DPAD_DOWN

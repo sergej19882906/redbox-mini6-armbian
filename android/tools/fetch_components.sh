@@ -1,0 +1,34 @@
+#!/bin/bash
+# Скачивание компонентов ATV-образа из манифеста atv_components.env.
+# Для каждого компонента: latest GitHub release (gh api), иначе FALLBACK_<NAME>.
+# Результат: staging/<NAME>.apk
+# Использование: bash fetch_components.sh [staging_dir]
+set -euo pipefail
+DIR=$(dirname "$0")
+MANIFEST="$DIR/atv_components.env"
+OUT=${1:-staging}
+mkdir -p "$OUT"
+
+# загрузить FALLBACK_* переменные из манифеста
+while IFS='|' read -r name repo pattern dest note; do
+  case "$name" in ''|\#*) continue;; esac
+  tag=$(gh api "repos/$repo/releases/latest" --jq '.tag_name' 2>/dev/null || true)
+  asset=""
+  if [ -n "$tag" ]; then
+    asset=$(gh api "repos/$repo/releases/tags/$tag" --jq --arg re "$pattern" \
+      '[.assets[] | select(.name | test($re))][0].browser_download_url' 2>/dev/null || true)
+  fi
+  if [ -z "$asset" ]; then
+    fb=$(grep -E "^FALLBACK_${name}=" "$MANIFEST" | cut -d= -f2- || true)
+    if [ -n "$fb" ]; then
+      asset="$fb"
+      echo "$name: GH-релиз не найден, fallback -> $asset"
+    else
+      echo "$name: ассет не найден в $repo (pattern $pattern) и нет fallback — ПРОПУСК" >&2
+      continue
+    fi
+  fi
+  dst="$OUT/${name}.apk"
+  curl -fL --retry 3 -o "$dst" "$asset"
+  echo "$name: $(basename "$asset") -> $dst ($(du -h "$dst" | cut -f1))"
+done < "$MANIFEST"

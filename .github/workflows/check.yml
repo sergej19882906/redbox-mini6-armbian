@@ -11,6 +11,8 @@ on:
       - 'android/tools/**'
       - 'android/btusb/**'
       - 'android/btvendor/**'
+      - 'android/keylayouts-extra/**'
+      - 'android/usb-eth/**'
       - 'wifi/xradio/**'
       - 'checksums/**'
       - 'docs/**'
@@ -60,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Bash syntax check (all scripts)
         run: |
-          for f in scripts/*.sh scripts/post-install/*.sh android/btusb/build.sh wifi/xradio/build.sh; do
+          for f in scripts/*.sh scripts/post-install/*.sh android/btusb/build.sh android/usb-eth/build.sh android/tools/fetch_components.sh android/tools/build_system_atv.sh wifi/xradio/build.sh; do
             bash -n "$f" || { echo "::error::$f has syntax errors"; exit 1; }
           done
           echo "all scripts parse OK"
@@ -144,4 +146,24 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error::dts/ and dtb/ are out of sync"
             exit 1
+          fi
+
+  atv-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download latest published ATV asset and verify structure
+        run: |
+          TAG=$(gh release list --json tagName,isDraft --jq '[.[] | select(.isDraft == false)][0].tagName')
+          echo "latest published release: $TAG"
+          mkdir -p /tmp/atv
+          if gh release download "$TAG" --pattern 'redbox-atv-*.img*' --dir /tmp/atv --clobber; then
+            IMG=$(ls /tmp/atv/redbox-atv-*.img | head -1)
+            echo "verifying $IMG"
+            ATV_IMG="$IMG" ATV_SKIP_ORIG=1 python3 android/tools/verify12.py
+          else
+            echo "::warning::no ATV asset on latest release — structural verify skipped"
           fi

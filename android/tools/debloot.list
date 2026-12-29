@@ -1,0 +1,29 @@
+# Дополнительный деблот ATV 1.3: пакеты, которые удаляются из /system (debugfs rm)
+# Кроме уже удалённых в 1.2 (OTAUpgrade_P, DragonAgingTV).
+com.google.android.feedback
+com.google.android.googlequicksearchbox
+com.google.android.syncadapters.calendar
+com.google.android.syncadapters.contacts
+com.google.android.gsf.login
+com.android.vending
+com.google.android.apps.subscriptions.red
+com.google.android.videos
+com.google.android.youtube
+com.google.android.apps.youtube.music
+com.google.android.apps.photos
+com.google.android.apps.tachyon
+com.google.android.talk
+com.google.android.apps.messaging
+com.google.android.apps.maps
+com.google.android.apps.books
+com.google.android.apps.magazines
+com.google.android.apps.newsstand
+com.google.android.play.games
+com.android.chrome
+com.google.android.webview
+com.android.hotwordenrollment.okgoogle
+com.google.android.tts
+com.google.android.marvin.talkback
+com.google.android.backuptransport
+com.google.android.setupwizard
+com.google.android.gsf

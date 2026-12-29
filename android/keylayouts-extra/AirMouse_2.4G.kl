@@ -1,0 +1,16 @@
+# 2.4G air-mouse пульты (общий случай, ATV 1.3)
+key 1   ENTER
+key 2   BACK
+key 3   HOME
+key 4   MENU
+key 102 HOME
+key 105 DPAD_LEFT
+key 106 DPAD_RIGHT
+key 103 DPAD_UP
+key 108 DPAD_DOWN
+key 28  ENTER
+key 57  VOLUME_UP
+key 58  VOLUME_DOWN
+key 172 HOME
+key 158 BACK
+key 217 SEARCH

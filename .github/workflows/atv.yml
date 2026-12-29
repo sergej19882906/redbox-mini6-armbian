@@ -34,7 +34,7 @@ jobs:
       RELEASE_TAG: ${{ github.event.inputs.release_tag || 'v1.5.2' }}
       YD_PUBLIC: ${{ github.event.inputs.yandex_public || 'https://disk.yandex.ru/d/QIc2IikOeLIFSQ' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install deps
         run: |
           sudo apt-get update -qq

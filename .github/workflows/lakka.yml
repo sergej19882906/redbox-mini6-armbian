@@ -37,7 +37,7 @@ jobs:
       LAKKA_URL: ${{ github.event.inputs.lakka_url || inputs.lakka_url || 'https://le.builds.lakka.tv/H6.aarch64/Lakka-H6.aarch64-6.1-tanix-tx6.img.gz' }}
       COURIER_PREFIX: redbox-mini6-lakka
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Mode (full rebuild or restore checksum sidecar only)
         id: mode

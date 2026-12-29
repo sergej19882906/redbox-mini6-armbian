@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Python bytecode compile (android/tools)
         run: python3 -m py_compile android/tools/*.py
       - name: shellcheck (scripts and module builds)
@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Bash syntax check (all scripts)
         run: |
           for f in scripts/*.sh scripts/post-install/*.sh android/btusb/build.sh android/usb-eth/build.sh android/tools/fetch_components.sh android/tools/build_system_atv.sh wifi/xradio/build.sh; do
@@ -109,7 +109,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dtc
         run: |
           sudo apt-get update -qq
@@ -156,7 +156,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Download latest published ATV asset and verify structure
         run: |
           TAG=$(gh release list --json tagName,isDraft --jq '[.[] | select(.isDraft == false)][0].tagName')

@@ -133,6 +133,18 @@ for line in open(TOOLS + '/cleanup.list'):
         if rm_tree(sysr, '/system/' + p):
             print('- cleanup /system/' + p)
 
+# kernel modules: prebuilt btusb.ko из репо + автозагрузка
+btko = os.path.join(REPO, 'btusb/btusb.ko')
+if os.path.exists(btko):
+    open(os.path.join(WORK, 'btusb.rc'), 'w').write('on post-fs\n    insmod /system/lib/modules/btusb.ko\n')
+    dbg(sysr, ['mkdir /system/lib/modules',
+               'write %s /system/lib/modules/btusb.ko' % btko,
+               'sif /system/lib/modules/btusb.ko mode 0100644',
+               'sif /system/lib/modules/btusb.ko uid 0',
+               'sif /system/lib/modules/btusb.ko gid 0',
+               'write %s /system/etc/init/btusb.rc' % os.path.join(WORK, 'btusb.rc')])
+    print('+ module btusb.ko + init/btusb.rc')
+
 # vendor: libbt-vendor
 out = subprocess.run(['debugfs', '-R', 'ls -p /vendor/lib', venr], capture_output=True, text=True).stdout
 bt = os.path.join(REPO, 'btvendor/libbt-vendor.so')

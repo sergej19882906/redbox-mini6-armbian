@@ -1,0 +1,74 @@
+name: "ATV (Android TV) 1.3 build"
+# Полностью автоматическая сборка ATV-образа без root (debugfs):
+# vendor-база по публичной ссылке Яндекс.Диска -> fex -> system/vendor patch ->
+# Magisk boot -> assemble -> verify12 -> xz -> attach к релизу.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Target release tag (attach asset)"
+        required: false
+        default: "v1.5.2"
+      yandex_public:
+        description: "Public Yandex Disk folder/file URL with Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip"
+        required: false
+        default: "https://disk.yandex.ru/d/QIc2IikOeLIFSQ"
+      atv_version:
+        description: "ATV version label"
+        required: false
+        default: "1.3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atv-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || 'v1.5.2' }}
+      YD_PUBLIC: ${{ github.event.inputs.yandex_public || 'https://disk.yandex.ru/d/QIc2IikOeLIFSQ' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends unzip xz-utils e2fsprogs curl python3
+      - name: Download vendor base from public Yandex Disk
+        run: |
+          mkdir -p /tmp/atv && cd /tmp/atv
+          HREF=$(curl -s "https://cloud-api.yandex.ru/v1/disk/public/resources/download?public_key=${YD_PUBLIC}&path=/Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip" | python3 -c "import json,sys; print(json.load(sys.stdin)['href'])")
+          curl -sL -o pendoo.zip "$HREF"
+          unzip -o -q pendoo.zip
+          ls -lh *.img
+          cp *.img LC-X6PRO-4Gddr-20190819.img
+      - name: Fetch app components
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash android/tools/fetch_components.sh /tmp/atv/staging || true
+      - name: Magisk APK for boot patch
+        run: |
+          cd /tmp/atv
+          curl -sL -o magisk.apk "https://github.com/topjohnwu/Magisk/releases/latest/download/Magisk-v31.1.apk" || \
+          curl -sL -o magisk.apk "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk"
+          mkdir -p magisk_ext && cd magisk_ext && unzip -o -q ../magisk.apk 'lib/armeabi-v7a/*'
+      - name: Build ATV image (no-root pipeline)
+        run: |
+          cd /tmp/atv
+          python3 "$GITHUB_WORKSPACE/android/tools/build_atv_ci.py" /tmp/atv/LC-X6PRO-4Gddr-20190819.img /tmp/atv/work "redbox-atv-1.3-$(date -u +%Y%m%d).img"
+      - name: Verify + compress
+        run: |
+          cd /tmp/atv/work
+          xz -6 -k -T0 *.img
+          sha256sum *.img.xz | tee *.img.xz.sha256
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/atv/work
+          gh release upload "$RELEASE_TAG" --clobber *.img.xz *.img.xz.sha256

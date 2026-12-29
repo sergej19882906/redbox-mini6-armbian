@@ -141,3 +141,10 @@ image_size == filesize, все 8 V-сумм OK, bootimg pagesize 2048, ramdisk
 ### Версионирование ATV 1.3
 - Имя образа по умолчанию: `redbox-atv-1.3-<YYYYMMDD>.img` (assemble_lc.py, verify12.py).
 - Внутри образа: `ro.redbox.atv.version=1.3`, `ro.redbox.build.date=<YYYYMMDD>` в /system/build.prop (build_system_atv.sh).
+
+## Автоматическая сборка ATV на GitHub Actions
+
+`.github/workflows/atv.yml` — полный цикл без root: vendor-база по публичной ссылке
+Яндекс.Диска → extract fex → sp2raw → debugfs-патч (`build_atv_ci.py`: APK, keylayouts,
+debloot, privacy, libbt-vendor) → Magisk boot → `assemble_lc.py` → `verify12.py` →
+xz → attach в релиз. Запуск: Actions → ATV build → Run workflow (release_tag по умолчанию v1.5.2).

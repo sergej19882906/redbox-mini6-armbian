@@ -50,7 +50,8 @@ jobs:
           ls -lh pendoo.zip
           unzip -o -q pendoo.zip
           ls -lh *.img
-          cp *.img LC-X6PRO-4Gddr-20190819.img
+          cp -n *.img LC-X6PRO-4Gddr-20190819.img 2>/dev/null || true
+          ls -lh LC-X6PRO-4Gddr-20190819.img
       - name: Fetch app components
         env:
           GH_TOKEN: ${{ github.token }}

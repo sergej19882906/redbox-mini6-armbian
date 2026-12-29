@@ -80,7 +80,7 @@ def main() -> int:
 (скрипт в <a href="https://github.com/{html.escape(args.repo)}">репозитории</a>).
 Есть результат теста на железе? Откройте issue по шаблону «Тест на железе» —
 см. <a href="https://github.com/{html.escape(args.repo)}/blob/main/docs/hw-matrix.md">матрицу HW-тестов</a>.</p>
-<p><small>Страница автогенерируется (`.github/workflows/pages.yml`), {now} UTC.</small></p>
+<p><small>Страница автогенерируется (`.github/workflows/pages.yml`), {now}.</small></p>
 </body>
 </html>
 """

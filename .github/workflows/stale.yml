@@ -1,0 +1,39 @@
+name: Stale issue management
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # каждый понедельник в 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/stale@v9
+        with:
+          # Issue помечаются stale после 30 дней неактивности
+          days-before-stale: 30
+          # и закрываются ещё через 7 дней, если нет реакции
+          days-before-close: 7
+          stale-issue-message: >
+            Этот issue неактивен уже 30 дней. Если проблема актуальна для
+            последнего релиза (см. [releases](https://github.com/sergej19882906/redbox-mini6-armbian/releases)),
+            пожалуйста, напишите комментарий с версией образа — тогда issue останется открытым.
+            Иначе он будет закрыт автоматически через 7 дней.
+          close-issue-message: >
+            Закрываю автоматически: 7 дней без ответа после пометки stale.
+            Если проблема воспроизводится на последнем релизе — откройте новый issue
+            по шаблону «Тест на железе» или bug report.
+          stale-issue-label: 'stale'
+          exempt-issue-labels: 'hw-confirmed,hardware-test,pinned,security'
+          # Hardware-test формы не должны закрываться автоматически —
+          # их ведёт hw-confirm.yml
+          only-labels: ''  # применяем ко всем issue без exempt
+          days-before-pr-stale: 60
+          days-before-pr-close: 14
+          stale-pr-message: 'Этот PR неактивен 60 дней и будет закрыт через 14 дней без обновлений.'

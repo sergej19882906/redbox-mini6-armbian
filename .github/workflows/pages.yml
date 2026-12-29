@@ -22,17 +22,25 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Sync checksums/ from latest release
+        if: github.event_name == 'release'
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          rm -f checksums/*.sha256
+          gh release download "$TAG" --pattern '*.sha256' --dir checksums --clobber
+          echo "synced $(ls checksums/*.sha256 | wc -l) sha256 sidecars from $TAG"
       - name: Generate docs/index.html
         run: python3 scripts/update-pages.py --repo "$GITHUB_REPOSITORY" --output docs/index.html
       - name: Commit if changed
         run: |
-          if ! git diff --quiet -- docs/index.html; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add docs/index.html
-            git commit -m "docs: regenerate download page [skip ci]"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          changed=0
+          if ! git diff --quiet -- docs/index.html checksums/; then
+            git add docs/index.html checksums/
+            git commit -m "docs: regenerate download page + sync checksums [skip ci]"
             git push
-            echo "docs/index.html updated"
+            echo "docs/index.html and/or checksums/ updated"
           else
-            echo "docs/index.html unchanged"
+            echo "docs/index.html and checksums/ unchanged"
           fi

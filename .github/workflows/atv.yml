@@ -76,4 +76,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd /tmp/atv/work
-          gh release upload "$RELEASE_TAG" --clobber *.img.xz *.img.xz.sha256
+          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber *.img.xz *.img.xz.sha256

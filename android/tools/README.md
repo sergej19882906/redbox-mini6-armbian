@@ -130,7 +130,7 @@ image_size == filesize, все 8 V-сумм OK, bootimg pagesize 2048, ramdisk
 ## ATV 1.3: что добавлено (ветка atv-image-improvements)
 
 1. Свежий софт через `fetch_components.sh` + `atv_components.env` (latest GH-релизы, fallback-URL):
-   Projectivy Launcher, Magisk (v31.1+), VLC (arm64), ByeByeDPI, ViMusic, YoWindow.
+   Projectivy Launcher, Magisk (v31.1+), VLC (arm64), ByeByeDPI, ViMusic, YoWindow, SmartTubeNext (YouTube без рекламы).
 2. Доп. IR-раскладки: `android/keylayouts-extra/` (gamepad, air-mouse, Xiaomi BT remote).
 3. USB-Ethernet: `android/usb-eth/` (asix.ko + r8152.ko против ядра 4.9.118, как btusb).
 4. Приватность/деблот: `debloot.list` (GMS/OTA/проприетарщина), `privacy.prop` в build.prop.

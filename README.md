@@ -40,6 +40,8 @@ LibreELEC — из [LibreELEC/LibreELEC.tv](https://github.com/LibreELEC/LibreEL
 - `redbox-mini6-lakka-*.img.gz` (~900 МБ) + `.sha256` — **Lakka 6.1 (RetroArch)**: официальный TX6-образ + DTB Redbox (1 ГБ RAM, Ethernet, ИК) + **Wi-Fi XR819 встроен** (модуль собран под ядро Lakka 6.18.7, прошивки в /usr/lib/firmware/xr819 — проверьте на железе)
 - `redbox-mini6-velvet-20261224.img.gz` (1753 МБ) + `.sha256` — **Velvet OS (Debian 13 trixie, XFCE)**: u-boot Tanix TX6 + DTB Redbox (mem=1024M) + **Wi-Fi XR819 встроен** (модуль собран под ядро образа 6.18.34) + **cedrus + mpv (hwdec=v4l2request)**, sha256 `a4c97a43…6b37`
 
+Зеркало образов (Яндекс.Диск, публичная папка `redbox-mini6`): https://disk.yandex.ru/d/QIc2IikOeLIFSQ — включая базовый vendor-образ `Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip` для пересборки ATV.
+
 Главное в v1.4: **исправлена перезагрузка** — драйвер Ethernet `dwmac-sun8i` собран модулем (`CONFIG_DWMAC_SUN8I=m`)
 и выгружается перед reboot (в v1.3 перезагрузка не работала). Все Linux-образы = базы v1.3 + reboot-фикс.
 Предыдущие сборки — в [релизе v1.3](https://github.com/sergej19882906/redbox-mini6-armbian/releases/tag/v1.3).

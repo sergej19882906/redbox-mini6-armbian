@@ -1,0 +1,9 @@
+# Чистка размера образа (ATV 1.3): пути внутри /system, удаляются из образа.
+# Примеры: демо-видео, обои, лишние рингтоны/звуки, тяжёлые ресурсы.
+media/video
+AudioMediaPreload
+video
+ringtones
+alarms
+notifications
+wallpapers

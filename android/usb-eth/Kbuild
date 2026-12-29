@@ -1,0 +1,4 @@
+# Сборка USB-Ethernet модулей для BSP-ядра 4.9.118 (Redbox Mini 6 / ATV, как btusb).
+# Внешние исходники: r8152 (Realtek) и asix (ASIX AX88179) из ядра 4.9 —
+# копируются из $KSRC/drivers/net/usb/ и собираются этим Kbuild.
+obj-m += asix.o r8152.o

@@ -126,3 +126,14 @@ image_size == filesize, все 8 V-сумм OK, bootimg pagesize 2048, ramdisk
 235496 B (gzip cpio с magiskinit), ядро отличается от оригинала ровно
 4 байтами патча, system/vendor — валидные sparse, sunxi.fex идентичен
 оригиналу.
+
+## ATV 1.3: что добавлено (ветка atv-image-improvements)
+
+1. Свежий софт через `fetch_components.sh` + `atv_components.env` (latest GH-релизы, fallback-URL):
+   Projectivy Launcher, Magisk (v31.1+), VLC (arm64), ByeByeDPI, ViMusic, YoWindow.
+2. Доп. IR-раскладки: `android/keylayouts-extra/` (gamepad, air-mouse, Xiaomi BT remote).
+3. USB-Ethernet: `android/usb-eth/` (asix.ko + r8152.ko против ядра 4.9.118, как btusb).
+4. Приватность/деблот: `debloot.list` (GMS/OTA/проприетарщина), `privacy.prop` в build.prop.
+5. Меньше размер: `cleanup.list` (видео/обои/звуки из /system).
+6. Сборка: `build_system_atv.sh <system_raw> <vendor_raw> <staging> <out>` — debugfs-апдейт + repack в sparse.
+7. CI: job `atv-verify` в check.yml — verify12.py против свежего ATV-ассета релиза (ATV_SKIP_ORIG=1).

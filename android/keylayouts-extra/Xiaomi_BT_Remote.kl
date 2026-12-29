@@ -1,0 +1,12 @@
+# Xiaomi Bluetooth remote (MI TV Stick пульты, ATV 1.3)
+key 172 HOME
+key 158 BACK
+key 139 MENU
+key 232 DPAD_UP
+key 233 DPAD_DOWN
+key 234 DPAD_LEFT
+key 235 DPAD_RIGHT
+key 28  ENTER
+key 115 VOLUME_UP
+key 114 VOLUME_DOWN
+key 388 VOICE_ASSIST

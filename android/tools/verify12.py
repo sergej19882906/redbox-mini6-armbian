@@ -1,6 +1,7 @@
 import struct, os, hashlib
 
-IMG = 'redbox-atv-1.2-20261204.img'
+IMG = os.environ.get('ATV_IMG', 'redbox-atv-1.2-20261204.img')
+SKIP_ORIG = os.environ.get('ATV_SKIP_ORIG') == '1'
 f = open(IMG, 'rb')
 h = f.read(1024)
 assert h[:8] == b'IMAGEWTY'
@@ -63,10 +64,13 @@ for nm in ('system.fex', 'vendor.fex'):
     m = f.read(4)
     print('5. %s sparse magic: %s' % (nm, 'OK' if m == b'\x3a\xff\x26\xed' else 'FAIL ' + repr(m)))
 
-orig = open('LC-X6PRO-4Gddr-20190819.img', 'rb')
-f.seek(d['sunxi.fex'][2]); nd = f.read(d['sunxi.fex'][0])
-orig.seek(173056); od = orig.read(d['sunxi.fex'][0])
-print('6. sunxi.fex идентичен оригиналу:', 'OK' if nd == od else 'FAIL')
+if not SKIP_ORIG:
+    orig = open(os.environ.get('ATV_ORIG', 'LC-X6PRO-4Gddr-20190819.img'), 'rb')
+    f.seek(d['sunxi.fex'][2]); nd = f.read(d['sunxi.fex'][0])
+    orig.seek(173056); od = orig.read(d['sunxi.fex'][0])
+    print('6. sunxi.fex идентичен оригиналу:', 'OK' if nd == od else 'FAIL')
+else:
+    print('6. sunxi.fex vs original: SKIPPED (ATV_SKIP_ORIG=1)')
 
 f.seek(0)
 sha = hashlib.sha256()

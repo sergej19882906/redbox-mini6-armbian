@@ -55,7 +55,9 @@ jobs:
       - name: Fetch app components
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash android/tools/fetch_components.sh /tmp/atv/staging || true
+        run: |
+          mkdir -p /tmp/atv/work
+          bash android/tools/fetch_components.sh /tmp/atv/work/staging || true
       - name: Magisk APK for boot patch
         run: |
           cd /tmp/atv

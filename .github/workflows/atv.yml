@@ -71,11 +71,12 @@ jobs:
       - name: Verify + compress
         run: |
           cd /tmp/atv/work
-          xz -6 -k -T0 *.img
-          sha256sum *.img.xz | tee *.img.xz.sha256
+          xz -6 -k -T0 redbox-atv-*.img
+          for f in redbox-atv-*.img.xz; do sha256sum "$f" > "$f.sha256"; done
+          ls -lh redbox-atv-*.img.xz*
       - name: Attach to release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd /tmp/atv/work
-          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber *.img.xz *.img.xz.sha256
+          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber redbox-atv-*.img.xz redbox-atv-*.img.xz.sha256

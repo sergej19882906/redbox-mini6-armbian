@@ -41,9 +41,13 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends unzip xz-utils e2fsprogs curl python3
       - name: Download vendor base from public Yandex Disk
         run: |
+          set -x
           mkdir -p /tmp/atv && cd /tmp/atv
-          HREF=$(curl -s "https://cloud-api.yandex.ru/v1/disk/public/resources/download?public_key=${YD_PUBLIC}&path=/Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip" | python3 -c "import json,sys; print(json.load(sys.stdin)['href'])")
-          curl -sL -o pendoo.zip "$HREF"
+          RESP=$(curl -sf --retry 3 --connect-timeout 30 "https://cloud-api.yandex.ru/v1/disk/public/resources/download?public_key=${YD_PUBLIC}&path=/Pendoo_x6_pro_4GB_Allwinner_H6_20190819.zip") || { echo "API error: $RESP"; exit 1; }
+          HREF=$(echo "$RESP" | python3 -c "import json,sys; print(json.load(sys.stdin)['href'])")
+          [ -n "$HREF" ] || { echo "empty href"; exit 1; }
+          curl -fL --retry 5 --retry-delay 5 --connect-timeout 60 -o pendoo.zip "$HREF"
+          ls -lh pendoo.zip
           unzip -o -q pendoo.zip
           ls -lh *.img
           cp *.img LC-X6PRO-4Gddr-20190819.img

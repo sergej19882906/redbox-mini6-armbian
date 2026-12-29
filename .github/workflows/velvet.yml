@@ -130,7 +130,7 @@ jobs:
 
       - name: Restore cached mpv + FFmpeg v4l2request
         if: steps.gate.outputs.skip != 'yes' && steps.mode.outputs.mode == 'full'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/mpv-v4l2req.tar.gz
           key: mpv-v4l2req-ffmpeg-v4l2request-mpv-0.42.0-v2

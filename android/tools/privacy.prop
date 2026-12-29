@@ -5,4 +5,3 @@ persist.sys.purge_ota=1
 ro.setupwizard.mode=DISABLED
 ro.config.ocpp.enabled=false
 persist.sys.google.telemetry.disable=1
-ro.com.google.gms.disabled=1

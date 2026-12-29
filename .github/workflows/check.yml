@@ -153,6 +153,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - name: Download latest published ATV asset and verify structure
@@ -161,8 +163,12 @@ jobs:
           echo "latest published release: $TAG"
           mkdir -p /tmp/atv
           if gh release download "$TAG" --pattern 'redbox-atv-*.img*' --dir /tmp/atv --clobber; then
-            IMG=$(ls /tmp/atv/redbox-atv-*.img | head -1)
-            echo "verifying $IMG"
+            SRC=$(ls /tmp/atv/redbox-atv-*.img* | head -1)
+            echo "verifying $SRC"
+            case "$SRC" in
+              *.xz) xz -d -k "$SRC"; IMG="${SRC%.xz}" ;;
+              *)    IMG="$SRC" ;;
+            esac
             ATV_IMG="$IMG" ATV_SKIP_ORIG=1 python3 android/tools/verify12.py
           else
             echo "::warning::no ATV asset on latest release — structural verify skipped"

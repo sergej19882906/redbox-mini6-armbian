@@ -240,7 +240,7 @@ jobs:
       - name: Upload raw image parts artifact
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: raw-${{ matrix.id }}
           path: /tmp/rawimg-${{ matrix.id }}/
@@ -272,7 +272,7 @@ jobs:
       - name: Upload image artifact before attach
         if: steps.gate.outputs.skip == 'no'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: images-${{ matrix.id }}
           path: |
@@ -305,7 +305,7 @@ jobs:
       - name: Upload build diagnostics (best-effort)
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: logs-${{ matrix.id }}
           path: /tmp/armbian-build/compile.log
@@ -589,7 +589,7 @@ jobs:
       - name: Upload image artifact before attach
         if: steps.gate.outputs.skip == 'no'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: images-libreelec
           path: |
@@ -598,7 +598,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         continue-on-error: true
         with:
           name: libreelec-redbox-mini6

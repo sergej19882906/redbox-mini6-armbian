@@ -19,7 +19,7 @@ jobs:
 
       - name: Restore cached tarball
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/mpv-v4l2req.tar.gz
           key: mpv-v4l2req-ffmpeg-v4l2request-mpv-0.42.0-v2
@@ -39,7 +39,7 @@ jobs:
 
       - name: Save to cache
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /tmp/mpv-v4l2req.tar.gz
           key: mpv-v4l2req-ffmpeg-v4l2request-mpv-0.42.0-v2

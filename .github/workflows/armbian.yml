@@ -71,7 +71,7 @@ jobs:
 
       - name: Restore image from cache (instant-delivery path)
         id: imgcache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             /tmp/redbox-mini6-${{ matrix.id }}*.img.xz
@@ -186,7 +186,7 @@ jobs:
 
       - name: Cache mpv/ffmpeg (v4l2-request) builds
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/mpv-v4l2req.tar.gz
           key: mpv-v4l2req-ffmpeg-v4l2request-mpv-0.42.0-v2
@@ -285,7 +285,7 @@ jobs:
         id: imgsave
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             /tmp/redbox-mini6-${{ matrix.id }}*.img.xz
@@ -295,7 +295,7 @@ jobs:
       - name: Save image to cache (attempt 2, if attempt 1 failed)
         if: steps.gate.outputs.skip == 'no' && steps.plan.outputs.need_build == 'yes' && steps.imgsave.outcome != 'success'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             /tmp/redbox-mini6-${{ matrix.id }}*.img.xz
@@ -331,7 +331,7 @@ jobs:
             echo "missing - will upload"
           fi
       - name: Restore mpv tarball from cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /tmp/mpv-v4l2req.tar.gz
           key: mpv-v4l2req-ffmpeg-v4l2request-mpv-0.42.0-v2
@@ -448,7 +448,7 @@ jobs:
 
       - name: Restore LibreELEC sources cache
         if: steps.gate.outputs.skip != 'yes'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/le-build/sources
           key: le-sources-12.95.1-${{ github.run_id }}
@@ -514,7 +514,7 @@ jobs:
       - name: Save LibreELEC sources cache
         if: always() && steps.gate.outputs.skip != 'yes'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /tmp/le-build/sources
           key: le-sources-12.95.1-${{ github.run_id }}

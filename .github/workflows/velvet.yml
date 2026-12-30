@@ -47,7 +47,7 @@ jobs:
       UBOOT_RELEASE: ${{ github.event.inputs.uboot_release || inputs.uboot_release || '260420-03' }}
       PREFIX: redbox-mini6-velvet
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Gate (skip if the Velvet asset is already on the target release)
         id: gate

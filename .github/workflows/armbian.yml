@@ -67,7 +67,7 @@ jobs:
       RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.4' }}
       DWMAC_MODULE: ${{ github.event.inputs.dwmac_module || inputs.dwmac_module || 'no' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Restore image from cache (instant-delivery path)
         id: imgcache
@@ -321,7 +321,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Gate (skip if tarball already on v1.0)
         run: |
           names=$(timeout 60 gh release view v1.0 --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
@@ -355,7 +355,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Upload checksums to v1.0
         run: |
           names=$(timeout 60 gh release view v1.0 --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name]|join(" ")' 2>/dev/null || echo '')
@@ -377,7 +377,7 @@ jobs:
       COURIER_PREFIX: libreelec-redbox-mini6
       RELEASE_TAG: ${{ github.event.inputs.release_tag || inputs.release_tag || 'v1.4' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Gate (skip LE if its asset is already on v1.0)
         id: gate
@@ -672,7 +672,7 @@ jobs:
 
       - name: Check out scripts (Wi-Fi patch)
         if: matrix.id == 'le' && steps.gate.outputs.skip == 'no'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Wi-Fi patch tools (LibreELEC)
         if: matrix.id == 'le' && steps.gate.outputs.skip == 'no'

@@ -639,7 +639,7 @@ jobs:
     steps:
       - name: Download image artifact
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.artifact }}
           path: /tmp/imgs
@@ -647,7 +647,7 @@ jobs:
       - name: Download raw image parts artifact (fallback source)
         if: matrix.raw != ''
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.raw }}
           path: /tmp/rawparts
